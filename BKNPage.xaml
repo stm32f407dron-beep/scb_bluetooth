@@ -98,7 +98,7 @@
                         <BoxView HeightRequest="1" Color="#7F9DB9"/>
 
                         <!-- 8 строк текущего блока -->
-                        <CollectionView x:Name="LoopsCollectionView">
+                        <!--<CollectionView x:Name="LoopsCollectionView">
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
                                     <Grid ColumnDefinitions="32,46,46,180,110,44,110,44" HeightRequest="24" BackgroundColor="{Binding RowBackgroundColor}">
@@ -113,8 +113,44 @@
                                     </Grid>
                                 </DataTemplate>
                             </CollectionView.ItemTemplate>
-                        </CollectionView>
+                        </CollectionView>-->
+
+
+                        <!-- 8 строк текущего блока -->
+                        <StackLayout Spacing="0"
+                         BindableLayout.ItemsSource="{Binding CurrentBlockLoops}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="32,46,46,180,110,44,110,44"
+                              HeightRequest="24"
+                              BackgroundColor="{Binding RowBackgroundColor}">
+                                        <Label Grid.Column="0" Text="{Binding Number}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
+                                        <Label Grid.Column="1" Text="{Binding Address}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
+                                        <Label Grid.Column="2" Text="{Binding LoopNumber}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
+                                        <Label Grid.Column="3" Text="{Binding Identifier}" LineBreakMode="TailTruncation" VerticalTextAlignment="Center" Margin="4,0" FontSize="11" TextColor="Black"/>
+                                        <Label Grid.Column="4" Text="{Binding TypeText}" VerticalTextAlignment="Center" Margin="4,0" FontSize="11" TextColor="Black"/>
+                                        <Label Grid.Column="5" Text="{Binding TypeCode}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
+                                        <Label Grid.Column="6" Text="{Binding StatusText}" FontAttributes="Bold" VerticalTextAlignment="Center" Margin="4,0" FontSize="11" TextColor="Black"/>
+                                        <Label Grid.Column="7" Text="{Binding StatusCode}" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </StackLayout>
+
+
+
+
+
+
+
+
+
+
+
                     </VerticalStackLayout>
+                    
+           
+                    
                 </ScrollView>
             </Border>
 

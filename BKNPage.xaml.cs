@@ -37,7 +37,8 @@ public partial class BKNPage : ContentPage
         BindingContext = this; // где искать данные
         //берем контейнер LoopsCollectionView(хамл) и источником данных для него являеться коллекция - CurrentBlockLoops
         // тоесть подключение коллекции до визуального компонента CollectionView на екране
-        LoopsCollectionView.ItemsSource = CurrentBlockLoops; // привязать таблицу хамл к коллекции с#
+
+      //  LoopsCollectionView.ItemsSource = CurrentBlockLoops; // привязать таблицу хамл к коллекции с#
 
 
 
