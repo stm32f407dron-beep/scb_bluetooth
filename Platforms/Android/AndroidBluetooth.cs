@@ -1563,15 +1563,19 @@ namespace skb_home.Platforms.Android
             }
         }
 
-        //событие для буфера - тип шлейфа
+        //событие для буфера - тип шлейфа 
         public event Action<VartaFrame> DataReceivedBuffer;
 
         // Этап физического рождения в памяти (AndroidBluetooth.cs) - DataReceivedFrame   
         // В классе реализации платформа создает скрытую ссылку (мультикаст-делегат)
-        public event Action<VartaFrame> DataReceivedFrame;
+        public event Action<VartaFrame> DataReceivedFrame; //для БВШ(В)
 
         //  событие для индетификатора
         public event Action<VartaFrame> DataReceivedIdentifier;
+
+
+        //событие для БКН
+        public event Action<VartaFrameBKN> DataReceivedFrameBKN;
         public async Task ReceiverData_Varta832()
         {
             // Если прием уже запущен — второй раз не стартуем 
@@ -1890,14 +1894,14 @@ namespace skb_home.Platforms.Android
                                 // Пример отправки / вывода готовой строки в логи или через событие:
                                 DataReceivedVarta832?.Invoke($"Rx -> {payloadText}");
 
-                                
+
                                 //  if (frameBytes[6] == 0x02) {
                                 //    DataReceivedVarta832?.Invoke($"[Varta832 RX DETAILS] Read: 0x{read:X2}, Address: 0x{address:X2}, Index: {indexString}, SubIndex: 0x{subindex:X2} ({subindex}), Length: {length}," +
                                 //        $" Checksum: Expected=0x{expectedChk:X2}, Actual=0x{actualChk:X2} ({(chkOk ? "OK" : "FAIL")}), PayloadHex: {payloadHex}");
                                 //}
 
-                              //  System.Diagnostics.Debug.WriteLine($"[Varta832 RX DETAILS] Read: 0x{read:X2}, Address: 0x{address:X2}, Index: {indexString}, SubIndex: 0x{subindex:X2} ({subindex}), Length: {length}, PayloadHex: {payloadHex}");
-                              //  System.Diagnostics.Debug.WriteLine($"[Varta832 RX DETAILS] Read: 0x{read:X2}, Address: 0x{address:X2}, Index: {indexString}, SubIndex: 0x{subindex:X2} ({subindex}), Length: {length}, Checksum: Expected=0x{expectedChk:X2}, Actual=0x{actualChk:X2} ({(chkOk ? "OK" : "FAIL")}), PayloadHex: {payloadHex}");
+                                //  System.Diagnostics.Debug.WriteLine($"[Varta832 RX DETAILS] Read: 0x{read:X2}, Address: 0x{address:X2}, Index: {indexString}, SubIndex: 0x{subindex:X2} ({subindex}), Length: {length}, PayloadHex: {payloadHex}");
+                                //  System.Diagnostics.Debug.WriteLine($"[Varta832 RX DETAILS] Read: 0x{read:X2}, Address: 0x{address:X2}, Index: {indexString}, SubIndex: 0x{subindex:X2} ({subindex}), Length: {length}, Checksum: Expected=0x{expectedChk:X2}, Actual=0x{actualChk:X2} ({(chkOk ? "OK" : "FAIL")}), PayloadHex: {payloadHex}");
 
 
                             }
@@ -1970,19 +1974,82 @@ namespace skb_home.Platforms.Android
 
                             }
 
+                            //БКН
+                            else if (indexString == "00003028")
+                            {
+                                //формируем данные
+                                var frame = new VartaFrameBKN
+                                {
+
+                                    Index = indexString,
+                                    SubIndex = subindex.ToString("D2"),
+                                    Adress = address.ToString("X2")
+
+                                };
+                                // определение переменной для данных, мин. - 16 значений.
+                                int count = Math.Min(16,payload.Length - 1);
+                                //строка для данных
+                                string decoded = string.Empty;
+
+                                // цикл перебора
+                                for (int i = 1; i <= count; i++)
+                                {
+                                    byte b = payload[i];
+
+                                    if (i <= 8) 
+                                    {
+                                        // записываем в строку значение массива TypeValue2   - Тип ШС
+                                        decoded = b < TypeValue2.Length ? TypeValue2[b] : $"Unknown({b})";
+
+                                    }
+                                    // после 8 значения это Стан ШС
+                                    else {
+                                    
+                                        decoded = b < TypeValue.Length ? TypeValue[b] : $"Unknown({b})";
+                                    }
+
+                                    // заполняем коллекцию
+                                    frame.Values.Add(new VartaValueBKN
+                                    {
+
+                                        Value = decoded,
+                                        Code = b.ToString("X2"),
+                                        Adress = address.ToString("X2")
+
+                                    });
+
+
+
+                                }
+                                //запускаем событие или список делегатов(методов) подписавшихся на это событие
+                                DataReceivedFrameBKN?.Invoke(frame);
+
+
+
+
+
+                            }
+
+
+
+
+
+
+
+
 
                             // для тип ШС внешнего БВШВ - BVSH3v - external
-                            else if (indexString.Length == 8 && indexString.StartsWith("010") && indexString.EndsWith("101")) 
+                            else if (indexString.Length == 8 && indexString.StartsWith("010") && indexString.EndsWith("101"))
                             {
-                            
-                            
-                              var frame = new VartaFrame
-                              {
-                                  Index = indexString,
-                                  SubIndex = subindex.ToString("D2"),
-                                  Adress = address.ToString("X2"),
-                                  BufferTypeCode = payloadHex
-                              };
+
+
+                                var frame = new VartaFrame
+                                {
+                                    Index = indexString,
+                                    SubIndex = subindex.ToString("D2"),
+                                    Adress = address.ToString("X2"),
+                                    BufferTypeCode = payloadHex
+                                };
                                 DataReceivedBuffer?.Invoke(frame);
                                 DataReceivedVarta832?.Invoke($"Rx -> {payloadHex}");
 

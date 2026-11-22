@@ -71,6 +71,10 @@ namespace skb_home
 
         event Action<VartaFrame> DataReceivedBuffer;
 
+
+        // для БКН
+        event Action<VartaFrameBKN> DataReceivedFrameBKN;
+
     }
 }
 

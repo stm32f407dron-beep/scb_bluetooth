@@ -43,7 +43,14 @@ public partial class Varta_832 : ContentPage
     // Флаг для блокировки повторного нажатия - для редактирования типа шлейфа Тип ШС
     private bool _isProcessingTypeEdit = false;
 
+    //пока не используем
     private bool Bvsh_modul = false;
+
+    // для предотвращения повторного создания страницы
+    private BKNPage? bKNPage;
+
+
+    private bool Page_OnStubTabClicked = false;
 
     public Varta_832(IBluetooth_service bluetoothService)
     {
@@ -69,7 +76,7 @@ public partial class Varta_832 : ContentPage
         //Начальный выбор адреса №1
         DeviceAddressPicker.SelectedIndex = 0;
 
-        // Создаем все 32 шлейфа и загружаем первые 8 (БВШ 1)
+        // Создаем все 152 шлейфа и загружаем первые 8 (БВШ 1)
         InitializeAllLoops();// Здесь _allLoops наполняется 32-мя объектами через new LoopRowModel
         ShowBlock(1); // А вот здесь данные попадают на экран
 
@@ -322,6 +329,7 @@ public partial class Varta_832 : ContentPage
         int startIndex = 0;
         bool isFrameRemote = (frame.Index == "00003024"); //выбор статуса по индексу 00003024 - выносные блоки БВШВ
 
+        // вычисляем значение в памяти для БВШ и БВШВ
         if (isFrameRemote)
         {
             startIndex = 32 + (subIndex - 1) * 8;
@@ -389,7 +397,7 @@ public partial class Varta_832 : ContentPage
 
 
   
-    // Считывание базовых  блоков  БВШ
+    // Считывание   блоков  БВШ(В)
 
     private async void OnReadCurrentBshClicked(object sender, EventArgs e)
     {
@@ -480,7 +488,7 @@ public partial class Varta_832 : ContentPage
 
         if (!_isRemoteBshvMode)
         {
-            // 1. Внутренний фрейм по протоколу CV1500 (строго по таблице)
+            // 1. Внутренний фрейм по протоколу для БВШ
              frameBytes = new byte[]
             {
                 0x01,                        // 1. Read (тип операции: чтение = 0x01)
@@ -495,13 +503,13 @@ public partial class Varta_832 : ContentPage
         }
         else {
 
-            // 1. Внутренний фрейм по протоколу CV1500 (строго по таблице)
+            // 1. Внутренний фрейм по протоколу для БВШВ
              frameBytes = new byte[]
             {
                 0x01,                        // 1. Read (тип операции: чтение = 0x01)
                 (byte)deviceAddress,         // 2. Address (сетевой адрес прибора 1..16 из Picker-а)
-                0x00, 0x00, 0x30, 0x24,      // 3. Index (запрос шлейфов БВШ)
-                (byte)bshNumber,             // 4. Subindex (номер блока БВШ: 1, 2, 3 или 4)
+                0x00, 0x00, 0x30, 0x24,      // 3. Index (запрос шлейфов БВШВ)
+                (byte)bshNumber,             // 4. Subindex (номер блока БВШВ: 1, 2, 3 или 4)
                 0x20                         // 5. Length (длина данных)
             };
 
@@ -565,54 +573,84 @@ public partial class Varta_832 : ContentPage
 
     //
     private async void OnSaveClicked(object sender, EventArgs e) => await DisplayAlert("Збереження", "Функція у розробці", "OK");
-
+    // переход по блокам  меню
     private async void OnStubTabClicked(object sender, EventArgs e)
     {
-        if (sender is Button b) 
+        
+        if (Page_OnStubTabClicked) return;
+
+        try
         {
+            Page_OnStubTabClicked = true;
 
-            string tabName = b.Text;
-
-            if (tabName == "БКН")
+            if (sender is Button b)
             {
 
-                await Navigation.PushAsync(new BKNPage(_bluetoothService));
-                // Логіка для вкладки БКН
-                await DisplayAlert("Вкладка", "Відкрито розділ БКН", "OK");
-            }
-            else if (tabName == "BVK")
-            {
-                // Логіка для BVK
-            }
-            else if (tabName == "БВК-8")
-            {
-                // Логіка для БВК-8
-            }
-            else if (tabName == "Реле")
-            {
-                // Логіка для Реле
-            }
-            else if (tabName == "Віртуальні ключі")
-            {
-                // Логіка для Віртуальних ключів
-            }
-            else if (tabName == "CIE")
-            {
-                // Логіка для CIE
-            }
-            else if (tabName == "Configuration of loops from a file")
-            {
-                // Логіка для завантаження конфігурації з файлу
-            }
-            else
-            {
-                // Універсальна заглушка для інших
-                await DisplayAlert("Вкладка", $"Розділ '{tabName}' у розробці", "OK");
+                string tabName = b.Text;
+
+                if (tabName == "БКН")
+                {
+
+
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    //проверка была ли уже создана страница БКН, если нет создаем, а если не налл то оставляем как есть
+                    bKNPage ??= new BKNPage(_bluetoothService);
+                    System.Diagnostics.Debug.WriteLine($"Create BKNPage: {sw.ElapsedMilliseconds} ms");
+                    // проверка не открыта ли она сейчас. Метод LastOrDefault() берет последний элемент из стека страниц и сравнивает с текущей страницей
+                    if (Navigation.NavigationStack.LastOrDefault() != bKNPage)
+                    {
+                        await Navigation.PushAsync(bKNPage);
+                        System.Diagnostics.Debug.WriteLine($"After PushAsync: {sw.ElapsedMilliseconds} ms");
+                    }
+
+
+                }
+
+                else if (tabName == "BVK")
+                {
+                    // Логіка для BVK
+                }
+                else if (tabName == "БВК-8")
+                {
+                    // Логіка для БВК-8
+                }
+                else if (tabName == "Реле")
+                {
+                    // Логіка для Реле
+                }
+                else if (tabName == "Віртуальні ключі")
+                {
+                    // Логіка для Віртуальних ключів
+                }
+                else if (tabName == "CIE")
+                {
+                    // Логіка для CIE
+                }
+                else if (tabName == "Configuration of loops from a file")
+                {
+                    // Логіка для завантаження конфігурації з файлу
+                }
+                else
+                {
+                    // Універсальна заглушка для інших
+                    await DisplayAlert("Вкладка", $"Розділ '{tabName}' у розробці", "OK");
+                }
+
+               
+
             }
 
-          //  await DisplayAlert("Вкладка", $"Розділ '{b.Text}' у розробці", "OK");
 
-        } 
+
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Помилка", $"Не вдалося перейти на вкладку: {ex.Message}", "OK");
+           
+        }
+        finally { Page_OnStubTabClicked = false; }  
+
+
     }
 
     // Терминал
