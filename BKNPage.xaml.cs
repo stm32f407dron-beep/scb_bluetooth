@@ -23,6 +23,13 @@ public partial class BKNPage : ContentPage
     private int BKN_modul = 1;
 
 
+    // Флаг для блокировки повторного нажатия - для редактирования типа шлейфа Тип ШС
+    private bool _isProcessing = false;
+
+
+
+
+
     public BKNPage(IBluetooth_service bluetoothService)
 	{
 
@@ -35,10 +42,11 @@ public partial class BKNPage : ContentPage
         // главным источниом данных являеться эта страница
         // для <DataTemplate> - данных {Binding Number} и так далее 
         BindingContext = this; // где искать данные
-        //берем контейнер LoopsCollectionView(хамл) и источником данных для него являеться коллекция - CurrentBlockLoops
-        // тоесть подключение коллекции до визуального компонента CollectionView на екране
+                               //берем контейнер LoopsCollectionView(хамл) и источником данных для него являеться коллекция - CurrentBlockLoops
+                               // тоесть подключение коллекции до визуального компонента CollectionView на екране
 
-      //  LoopsCollectionView.ItemsSource = CurrentBlockLoops; // привязать таблицу хамл к коллекции с#
+        //  LoopsCollectionView.ItemsSource = CurrentBlockLoops; // привязать таблицу хамл к коллекции с# - закомментировали
+        //  потому что BindableLayout.ItemsSource="{Binding CurrentBlockLoops} используем в самом хамл
 
 
 
@@ -74,7 +82,9 @@ public partial class BKNPage : ContentPage
         base.OnAppearing();// базовая функция NET MAUI» - base обращается к родительскому классу (ContentPage).
         //отписка и подписка на странице
         _bluetoothService.DataReceivedFrameBKN -= OnDataReceivedFrameBKN;
+        _bluetoothService.DataReceivedVarta832 -= AddTerminalText;
         _bluetoothService.DataReceivedFrameBKN += OnDataReceivedFrameBKN;
+        _bluetoothService.DataReceivedVarta832 += AddTerminalText;
 
 
     }
@@ -85,6 +95,7 @@ public partial class BKNPage : ContentPage
         base.OnDisappearing();
 
         _bluetoothService.DataReceivedFrameBKN -= OnDataReceivedFrameBKN;
+        _bluetoothService.DataReceivedVarta832 -= AddTerminalText;
 
 
     }
@@ -136,11 +147,15 @@ public partial class BKNPage : ContentPage
                 }
 
 
-
+                ShowBlock(subindex);
 
 
             }
 
+
+            //
+           // if (subindex == BKN_modul) { ShowBlock(subindex); }
+          
 
 
 
@@ -171,7 +186,7 @@ public partial class BKNPage : ContentPage
                     Number = number,
                     Address = "null",
                     LoopNumber = loop,
-                    Identifier = "null",
+                    Identifier = $"Ідентифікатов БКН {bkn}",
                     TypeText = "null",
                     TypeCode = "null",
                     StatusText = "null",
@@ -189,7 +204,7 @@ public partial class BKNPage : ContentPage
     
     }
 
-
+    // адресс ВАРТЫ
     private void OnDeviceAddressChanged(object sender, EventArgs e) 
     {
 
@@ -199,8 +214,30 @@ public partial class BKNPage : ContentPage
     
     }
 
+    //  выбор модуля БКН
+    private void ShowBlock(int blockIndex)
+    {
+
+        //вычисляем ячейку памяти
+        int modul_bkn = blockIndex;
+
+        int startIndex = (modul_bkn  - 1) * 8;
+
+        //вначале стираем коллекцию
+        CurrentBlockLoops.Clear();
 
 
+        //заполняем коллекцию, которая будет выводиться на экран
+        for (int i = 0; i < 8; i++)
+        {
+            if (startIndex + i < _allLoops.Count) { CurrentBlockLoops.Add(_allLoops[startIndex + i]); }
+   
+        }
+
+
+
+
+    }
 
 
 
@@ -238,22 +275,85 @@ public partial class BKNPage : ContentPage
     
     }
 
-    private async void OnClearClicked(object sender, EventArgs e) { }
+    private async void OnClearClicked(object sender, EventArgs e)
+    {
+        await DisplayAlert("Видалення", "Функція у розробці", "OK");
+    }
 
     private async void OnSaveClicked(object sender, EventArgs e) => await DisplayAlert("Збереження", "Функція у розробці", "OK");
 
 
-   
+
     //private async void OnSelectBshClicked(object sender,EventArgs e) { }
-    private async void OnReadCurrentBshClicked(object sender,EventArgs e)
+    private async void OnReadCurrentBshClicked(object sender, EventArgs e)
     {
+        if (_isProcessing) return;
 
-        await Task.Delay(180);
-        _allLoops[4].StatusText = "null2";
-     //   CurrentBlockLoops[4].StatusCode = _allLoops[4].StatusCode;
+        try
+        {
+            _isProcessing = true;
+            BtnReadCurrent.IsEnabled = false;
 
+            string cmd = BuildCommand(_currentDeviceAddress, BKN_modul);
+            if (_bluetoothService != null)
+            {
+                await _bluetoothService.TransmitterData(cmd);
+            }
 
+            await Task.Delay(150);
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Помилка", $"Не вдалося зчитати БКН {BKN_modul}: {ex.Message}", "OK");
+        }
+        finally
+        {
+            _isProcessing = false;
+            BtnReadCurrent.IsEnabled = true;
+        }
     }
+
+
+
+    private string BuildCommand(int deviceAddress, int bknNumber)
+    {
+        byte[] frameBytes = null;
+
+      
+            // 1. Внутренний фрейм по протоколу для БВШ
+            frameBytes = new byte[]
+           {
+                0x01,                        // 1. Read (тип операции: чтение = 0x01)
+                (byte)deviceAddress,         // 2. Address (сетевой адрес прибора 1..16 из Picker-а)
+                0x00, 0x00, 0x30, 0x28,      // 3. Index (запрос шлейфов БВШ)
+                (byte)bknNumber,             // 4. Subindex (номер блока БВШ: 1, 2, 3 или 4)
+                0x22                         // 5. Length (длина данных)
+           };
+
+
+        // 2. Считаем контрольную сумму по этим байтам
+        int sum = 0;
+        foreach (var b in frameBytes)
+        {
+            sum += b;
+        }
+        byte checksum = (byte)(sum & 0xFF);
+
+        // 3. Добавляем чексумму в конец массива
+        byte[] fullPacket = new byte[frameBytes.Length + 1];
+        Array.Copy(frameBytes, fullPacket, frameBytes.Length);
+        fullPacket[fullPacket.Length - 1] = checksum;
+
+        // 4. Переводим в ASCII-HEX строку (которая пойдёт в TransmitterData)
+        return BitConverter.ToString(fullPacket).Replace("-", "");
+    }
+
+
+
+
+
+
+
 
 
     private async void OnRemoteEntryChanged(object sender, TextChangedEventArgs e)
@@ -261,6 +361,7 @@ public partial class BKNPage : ContentPage
         if (int.TryParse(e.NewTextValue, out int bkn) && bkn >= 1 && bkn <= 15)
         {
             BKN_modul = bkn;
+            ShowBlock(bkn);
             BtnReadCurrent.Text = $"Зчитати поточний БКН {bkn}";
         }
         else if (!string.IsNullOrEmpty(e.NewTextValue))
@@ -274,9 +375,44 @@ public partial class BKNPage : ContentPage
 
 
     // Терминал
-    private async void OnTerminalToggled(object sender, ToggledEventArgs e) { }
+    private async void OnTerminalToggled(object sender, ToggledEventArgs e)
+    {
 
-    private async void OnClearTerminalClicked(object sender,EventArgs args) { }
+        if (e.Value)
+        {
+            TerminalBorder.IsVisible = true;
+            TerminalBorder.Opacity = 0;
+            await TerminalBorder.FadeTo(1, 300);
+            label4.Text = $"[{DateTime.Now:HH:mm:ss}] Термінал активовано\n";
+
+        }
+        else 
+        {
+            await TerminalBorder.FadeTo(0, 300);
+            TerminalBorder.IsVisible = false;
+           
+        
+        }
+    
+    
+    }
+
+    private async void OnClearTerminalClicked(object sender, EventArgs args) { label4.Text = ""; }
+
+
+    public void AddTerminalText(string text) 
+    {
+        if (TerminalSwitch?.IsToggled != true) return; //выходим если свитч терминал - false
+        MainThread.BeginInvokeOnMainThread(delegate () {
+
+            if (label4 == null || scrollView == null) return; //доп. защита, если страница еще не создана или метод вызван до иницилизации страницы
+            label4.Text += $"[{DateTime.Now:HH:mm:ss}] {text}\n";
+            // плавно прокручивает контейнер scrollView вниз к концу label4 (ScrollToPosition.End), чтобы свежая строка всегда была видна пользователю.
+            scrollView.ScrollToAsync(label4, ScrollToPosition.End, animated: true); 
+
+        });
+
+    }
 
 
 
@@ -406,11 +542,24 @@ public class LoopRowModel_BKN : INotifyPropertyChanged
 
     private void UpdateRowColor()
     {
-
-        if (StatusText == "null") { RowBackgroundColor = Color.FromArgb("#82E0AA"); }
-         else if(StatusText == "null2") { RowBackgroundColor = Color.FromArgb("#2E8B57"); }
-
-
+        if (StatusText.Contains("ПОЖЕЖА", StringComparison.OrdinalIgnoreCase) || StatusText.Contains("УВАГА", StringComparison.OrdinalIgnoreCase))
+        {
+            // Критична пожежна тривога -> Червоний фон  ВІДКЛЮЧ.
+            RowBackgroundColor = Color.FromArgb("#FF8A80");
+        }
+        else if (StatusText.Contains("К.З.", StringComparison.OrdinalIgnoreCase) ||
+                 StatusText.Contains("ОБРИВ", StringComparison.OrdinalIgnoreCase) ||
+                 StatusText.Contains("ВІДКЛЮЧ.", StringComparison.OrdinalIgnoreCase) ||
+                 StatusText.Contains("ТРИВОГА", StringComparison.OrdinalIgnoreCase))
+        {
+            // Попередження / Несправність -> Жовтий фон
+            RowBackgroundColor = Color.FromArgb("#FFD54F");
+        }
+        else
+        {
+            // Нормальні / робочі стани -> Зелений фон
+            RowBackgroundColor = Color.FromArgb("#82E0AA");
+        }
     }
 
 

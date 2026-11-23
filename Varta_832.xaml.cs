@@ -87,7 +87,7 @@ public partial class Varta_832 : ContentPage
         //«Твои строки лежат вот в этой коллекции CurrentBlockLoops. Смотри в неё и отображай всё, что там есть». - как бы мост связка 
         // коллекции CurrentBlockLoops с хамл разметкой
 
-       // LoopsCollectionView.ItemsSource = CurrentBlockLoops;
+       LoopsCollectionView.ItemsSource = CurrentBlockLoops;
 
         // Прием кадра от Bluetooth
         // Подписка на обработчик по БВШ и БВШВ

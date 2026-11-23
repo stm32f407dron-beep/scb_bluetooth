@@ -2,7 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="skb_home.Varta_832"
-             Title="БВШ(В)"
+             Title="ВАРТА832 модуль БВШ(В)"
              BackgroundColor="#ECE9D8">
 
     <ContentPage.ToolbarItems>
@@ -129,7 +129,7 @@
                         <BoxView HeightRequest="1" Color="#7F9DB9"/>
 
                         <!-- 8 строк текущего блока -->
-                        <!--<CollectionView x:Name="LoopsCollectionView">
+                        <CollectionView x:Name="LoopsCollectionView">
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
                                     <Grid ColumnDefinitions="32,46,46,180,110,44,110,44" HeightRequest="24" BackgroundColor="{Binding RowBackgroundColor}">
@@ -149,7 +149,7 @@
                                                    TextColor="#00F"/>   
                                         </HorizontalStackLayout>
 
-                                        --><!--<Label Grid.Column="4" Text="{Binding TypeText}"  FontAttributes="Bold" VerticalTextAlignment="Center" Margin="4,0" FontSize="11" TextColor="Black"/>--><!--
+                                        <Label Grid.Column="4" Text="{Binding TypeText}"  FontAttributes="Bold" VerticalTextAlignment="Center" Margin="4,0" FontSize="11" TextColor="Black"/>
                                         
                                         
                                         
@@ -159,10 +159,10 @@
                                     </Grid>
                                 </DataTemplate>
                             </CollectionView.ItemTemplate>
-                        </CollectionView>-->
+                        </CollectionView>
 
                         <!-- 8 строк текущего блока -->
-                        <StackLayout Spacing="0"
+                        <!--<StackLayout Spacing="0"
                               BindableLayout.ItemsSource="{Binding CurrentBlockLoops}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
@@ -187,7 +187,7 @@
                                     </Grid>
                                 </DataTemplate>
                             </BindableLayout.ItemTemplate>
-                        </StackLayout>
+                        </StackLayout>-->
 
 
 

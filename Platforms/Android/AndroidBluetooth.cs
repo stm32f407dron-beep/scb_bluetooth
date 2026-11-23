@@ -1784,7 +1784,7 @@ namespace skb_home.Platforms.Android
                                 //вызов события  для списка делегатов, которые подписаны на событие DataReceivedBuffer - для буфера - тип шлейфа
                                 DataReceivedBuffer?.Invoke(frame);
                                 //вывод данных в терминал
-                                DataReceivedVarta832?.Invoke($"Rx -> {payloadHex}");
+                              //  DataReceivedVarta832?.Invoke($"Rx -> {payloadHex}");
 
                             }
 
@@ -1827,7 +1827,7 @@ namespace skb_home.Platforms.Android
                                 DataReceivedIdentifier?.Invoke(frame);
 
                                 // для терминала
-                                DataReceivedVarta832?.Invoke($"Rx -> {payloadText}");
+                             //   DataReceivedVarta832?.Invoke($"Rx -> {payloadText}");
                             }
 
 
@@ -1892,7 +1892,7 @@ namespace skb_home.Platforms.Android
                                 DataReceivedIdentifier?.Invoke(frame);
 
                                 // Пример отправки / вывода готовой строки в логи или через событие:
-                                DataReceivedVarta832?.Invoke($"Rx -> {payloadText}");
+                             //   DataReceivedVarta832?.Invoke($"Rx -> {payloadText}");
 
 
                                 //  if (frameBytes[6] == 0x02) {
@@ -2051,7 +2051,7 @@ namespace skb_home.Platforms.Android
                                     BufferTypeCode = payloadHex
                                 };
                                 DataReceivedBuffer?.Invoke(frame);
-                                DataReceivedVarta832?.Invoke($"Rx -> {payloadHex}");
+                             //   DataReceivedVarta832?.Invoke($"Rx -> {payloadHex}");
 
                             }
 
