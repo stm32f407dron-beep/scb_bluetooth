@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace skb_home;
 
@@ -26,8 +27,34 @@ public partial class BKNPage : ContentPage
     // Флаг для блокировки повторного нажатия - для редактирования типа шлейфа Тип ШС
     private bool _isProcessing = false;
 
+    //для кнопок
+    private bool _isProcessing_next = false;
+
+    private bool _isProcessing_prev = false;
 
 
+    // токен отмены
+    private CancellationTokenSource? _showBlockCts;
+
+    private static readonly string[] BknIdentifierIndexes =
+    {
+
+     "000131A2", // 1
+     "000231A3", // 2
+     "000331A4", // 3
+     "000431A5", // 4
+     "000531A6", // 5
+     "000631A7", // 6
+     "000731A8", // 7
+     "000831A9", // 8
+     "000931AA", // 9
+     "000A31AB", // 10
+     "000B31AC", // 11
+     "000C31AD", // 12
+     "000D31AE", // 13
+     "000E31AF", // 14
+     "000F31B0"  // 15
+    };
 
 
     public BKNPage(IBluetooth_service bluetoothService)
@@ -61,7 +88,7 @@ public partial class BKNPage : ContentPage
         //начальное значение в пикере
         DeviceAddressPicker.SelectedIndex = 0;
         //пишем начальное значение для считывания модуля БКН
-        BtnReadCurrent.Text = $"Зчитати поточний БКН {BKN_modul}";
+        BtnReadCurrent.Text = $"Зчитати БКН {BKN_modul}";
 
         // Иницилизация глобальной памяти
         InitializeAllLoops();
@@ -83,8 +110,10 @@ public partial class BKNPage : ContentPage
         //отписка и подписка на странице
         _bluetoothService.DataReceivedFrameBKN -= OnDataReceivedFrameBKN;
         _bluetoothService.DataReceivedVarta832 -= AddTerminalText;
+        _bluetoothService.DataReceivedIdentifierBKN -= IdentifierFrameBKN;
         _bluetoothService.DataReceivedFrameBKN += OnDataReceivedFrameBKN;
         _bluetoothService.DataReceivedVarta832 += AddTerminalText;
+        _bluetoothService.DataReceivedIdentifierBKN += IdentifierFrameBKN;
 
 
     }
@@ -96,7 +125,8 @@ public partial class BKNPage : ContentPage
 
         _bluetoothService.DataReceivedFrameBKN -= OnDataReceivedFrameBKN;
         _bluetoothService.DataReceivedVarta832 -= AddTerminalText;
-
+        _bluetoothService.DataReceivedIdentifierBKN -= IdentifierFrameBKN;
+        _showBlockCts?.Cancel();
 
     }
 
@@ -129,6 +159,7 @@ public partial class BKNPage : ContentPage
 
                         row.TypeText = bkn.Values[i].Value; // записываем по индексам в глобальную память _allLoops , принятый по Bluetooth обьект bkn.Values[i].Value - Тип ШС(значение)
                         row.TypeCode = bkn.Values[i].Code; // также и код  этого ШС
+                        row.Address = bkn.Values[i].Adress;
 
 
                     }
@@ -167,6 +198,53 @@ public partial class BKNPage : ContentPage
 
 
 
+    //обработчик индификаторов
+
+    private void IdentifierFrameBKN(VartaFrameBKN bkn)
+    {
+
+        MainThread.BeginInvokeOnMainThread(delegate () {
+
+
+            if (bkn == null) return;
+
+            string? current = bkn.Index?.Trim().ToUpperInvariant();
+
+           // string? current = bkn.Index;
+            if (string.IsNullOrEmpty(current)) return;
+
+            // получаем индекс массива
+            int cellIndex  = Array.IndexOf(BknIdentifierIndexes, current);
+
+            if (cellIndex < 0 || cellIndex > 14) return;
+
+            int bknNumber = cellIndex + 1;     // Номер БКН: 1..15
+
+            //вычисляем ячейку памяти
+         //   int modul_bkn = BKN_modul;
+
+            
+            int startIndex = (bknNumber - 1) * 8;
+
+            for (int i = 0; i < 8; i++)
+            {
+                if (startIndex + i < _allLoops.Count) 
+                { 
+                    _allLoops[startIndex + i].Identifier = bkn.Identifier; 
+                }
+
+            }
+
+
+        });
+
+
+
+
+
+    }
+
+
     // иницилизация памяти
     private void InitializeAllLoops()
     {
@@ -186,7 +264,7 @@ public partial class BKNPage : ContentPage
                     Number = number,
                     Address = "null",
                     LoopNumber = loop,
-                    Identifier = $"Ідентифікатов БКН {bkn}",
+                    Identifier = $"Ідентификатор БКН {bkn}",
                     TypeText = "null",
                     TypeCode = "null",
                     StatusText = "null",
@@ -234,9 +312,6 @@ public partial class BKNPage : ContentPage
    
         }
 
-
-
-
     }
 
 
@@ -262,17 +337,9 @@ public partial class BKNPage : ContentPage
             }
             else if (b.Text == "BVK") { }
         
-        
-        
-        
-        
-        
+   
         }
-    
-    
-    
-    
-    
+
     }
 
     private async void OnClearClicked(object sender, EventArgs e)
@@ -285,6 +352,7 @@ public partial class BKNPage : ContentPage
 
 
     //private async void OnSelectBshClicked(object sender,EventArgs e) { }
+    //считывание блока БКН
     private async void OnReadCurrentBshClicked(object sender, EventArgs e)
     {
         if (_isProcessing) return;
@@ -298,6 +366,9 @@ public partial class BKNPage : ContentPage
             if (_bluetoothService != null)
             {
                 await _bluetoothService.TransmitterData(cmd);
+                await Task.Delay(180);
+                await OnHeaderIdentifierClickedBKN_method();
+
             }
 
             await Task.Delay(150);
@@ -356,22 +427,50 @@ public partial class BKNPage : ContentPage
 
 
 
-    private async void OnRemoteEntryChanged(object sender, TextChangedEventArgs e)
+    private  void OnRemoteEntryChanged(object sender, TextChangedEventArgs e)
     {
         if (int.TryParse(e.NewTextValue, out int bkn) && bkn >= 1 && bkn <= 15)
         {
+            BtnReadCurrent.Text = $"Зчитати БКН {bkn}";
             BKN_modul = bkn;
-            ShowBlock(bkn);
-            BtnReadCurrent.Text = $"Зчитати поточний БКН {bkn}";
+
+
+         //   Dispatcher.Dispatch(delegate () { ShowBlock(bkn); });
+            _ = ScheduleShowBlockAsync(bkn);
+            
         }
         else if (!string.IsNullOrEmpty(e.NewTextValue))
         {
-            await DisplayAlert("Помилка", "Введіть дійсний номер від 1 до 15", "OK");
+            _ = DisplayAlert("Помилка", "Введіть дійсний номер від 1 до 15", "OK");
         }
     }
 
 
+    private async Task ScheduleShowBlockAsync(int bkn)// таймер отмены
+    {
+        _showBlockCts?.Cancel();
+        _showBlockCts?.Dispose();
 
+        var cts = new CancellationTokenSource();
+        _showBlockCts = cts;
+
+        try
+        {
+            await Task.Delay(500, cts.Token);
+
+            Dispatcher.Dispatch(delegate ()
+            {
+                if (!cts.IsCancellationRequested)
+                {
+                    ShowBlock(bkn);
+                }
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            // Нажали раньше чем через 500 мс — предыдущий отложенный вызов просто отменён
+        }
+    }
 
 
     // Терминал
@@ -413,6 +512,130 @@ public partial class BKNPage : ContentPage
         });
 
     }
+
+
+
+    private  void OnPrevBknClicked(object sender, EventArgs e)
+    {
+        //  ChangeBknReview(-1); _isProcessing_next 
+
+        if (_isProcessing_prev) return;
+
+        _isProcessing_prev = true;
+
+
+        try
+        {
+
+            int bkn_modul = BKN_modul;
+            bkn_modul--;
+          //  await Task.Delay(40);
+            if (bkn_modul < 1) bkn_modul = 1;
+            if (bkn_modul > 15) bkn_modul = 15;
+            BKN_modul = bkn_modul;
+            BtnReadCurrent.Text = $"Зчитати БКН {bkn_modul}";
+            EntryRemoteBlockNumber.Text = BKN_modul.ToString();
+           
+          //  ShowBlock(BKN_modul);
+
+        }
+       
+        finally { _isProcessing_prev = false; }
+
+
+    }
+
+    private  void OnNextBknClicked(object sender, EventArgs e)
+    {
+
+        if (_isProcessing_next) return;
+
+        _isProcessing_next = true;
+
+
+        try
+        {
+
+            int bkn_modul = BKN_modul;
+            bkn_modul++;
+            //  await Task.Delay(40);
+            if (bkn_modul < 1) bkn_modul = 1;
+            if (bkn_modul > 15) bkn_modul = 15;
+            BKN_modul = bkn_modul;
+            BtnReadCurrent.Text = $"Зчитати БКН {bkn_modul}";
+            EntryRemoteBlockNumber.Text = BKN_modul.ToString();
+            
+            //  ShowBlock(BKN_modul);
+
+        }
+
+        finally { _isProcessing_next = false; }
+
+    }
+
+
+
+    private string BuildIdentifierCommand_BKN(byte read, int deviceAddress, string indxstring, byte subindx, int len)
+    {
+        // переводим строку индекс в массив байт
+        byte[] indx = new byte[indxstring.Length / 2];
+        for (int i = 0; i < indx.Length; i++)
+        {
+            //конвертируем в 16 - hex(Substring - берет по 2 символа и потом их конвнртирует)
+            indx[i] = Convert.ToByte(indxstring.Substring(i * 2, 2), 16);
+        }
+
+        // создаем динамический список байтов
+        List<byte> list = new();
+        // заполняем последовательно список 
+        list.Add(read);
+        list.Add((byte)deviceAddress);
+        list.AddRange(indx);
+        list.Add(subindx);
+        list.Add((byte)len);
+
+        byte[] frameBytes = list.ToArray(); //превращаем список в массив байтов
+        //формируем чексумму
+        int sum = 0;
+        foreach (var b in frameBytes) { sum += b; }
+        //вычесляем чексумму
+        byte checksum = (byte)(sum & 0xFF);
+        //создаем массив с учетом чексуммы
+        byte[] end = new byte[frameBytes.Length + 1];
+        // копируем из источника frameBytes  в массив еnd
+        Array.Copy(frameBytes, 0, end, 0, frameBytes.Length);
+        //добавляем последний байт чексумму
+        end[end.Length - 1] = checksum;
+
+        return BitConverter.ToString(end).Trim().Replace("-", "");
+    }
+
+
+
+    private async Task OnHeaderIdentifierClickedBKN_method() 
+    {
+
+        try
+        {
+            byte read = 0x01;
+            int bkn = BKN_modul;
+            if (bkn < 1 || bkn > BknIdentifierIndexes.Length) return;
+            string indexBKN = BknIdentifierIndexes[bkn - 1];
+
+            string cmd = BuildIdentifierCommand_BKN(read, _currentDeviceAddress,indexBKN,0x0B,0x14);
+            await _bluetoothService?.TransmitterData(cmd);
+
+        }
+        catch (Exception )
+        {
+
+            await DisplayAlert("Помилка","Не вдала спроба модуля БКН","ОК");
+        }
+    
+    }
+
+
+
 
 
 
@@ -542,6 +765,16 @@ public class LoopRowModel_BKN : INotifyPropertyChanged
 
     private void UpdateRowColor()
     {
+
+        if (string.IsNullOrEmpty(StatusText)) 
+        {
+            RowBackgroundColor = Color.FromArgb("#C8E6C9");
+            return;
+
+        }
+      
+        
+
         if (StatusText.Contains("ПОЖЕЖА", StringComparison.OrdinalIgnoreCase) || StatusText.Contains("УВАГА", StringComparison.OrdinalIgnoreCase))
         {
             // Критична пожежна тривога -> Червоний фон  ВІДКЛЮЧ.
@@ -635,6 +868,8 @@ public class VartaFrameBKN
     public string? SubIndex { get; set; }
 
     public string? Adress { get; set; }
+
+    public string? Identifier { get; set; }
 
 
     public ObservableCollection<VartaValueBKN> Values { get; set; } = new();

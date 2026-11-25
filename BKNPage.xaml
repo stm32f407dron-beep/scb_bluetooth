@@ -157,7 +157,7 @@
             <!-- 4. ПЕРЕКЛЮЧАТЕЛЬ БЛОКОВ -->
 
             <!-- 4. ПЕРЕКЛЮЧАТЕЛЬ БЛОКОВ -->
-            <Grid ColumnDefinitions="Auto, Auto, *"
+            <Grid ColumnDefinitions="Auto, *, *"
               ColumnSpacing="8"
               VerticalOptions="Center">
 
@@ -183,17 +183,66 @@
 
                 <Button Grid.Column="2"
                     x:Name="BtnReadCurrent"
-                    Text="Зчитати поточний БКН"
+                    Text="Зчитати БКН"
                     BackgroundColor="#2C2305"
                     TextColor="White"
                     FontAttributes="Bold"
                     FontSize="13"
-                    HeightRequest="40"
+                    HeightRequest="34"
                     CornerRadius="4"
-                    HorizontalOptions="Start"
+                    HorizontalOptions="Fill"
                     VerticalOptions="Center"
                     Clicked="OnReadCurrentBshClicked" />
             </Grid>
+
+
+            <!-- ОГЛЯД БЛОКУ БКН -->
+            <!-- ОГЛЯД БЛОКУ БКН -->
+            <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="8" VerticalOptions="Center" Margin="0,2,0,0">
+                <Label Grid.Column="0"
+                   x:Name="ReviewBlockLabel"
+                   Text="Огляд блоку БКН "
+                   TextColor="#2C2305"
+                   FontAttributes="Bold"
+                   FontSize="13"
+                   VerticalOptions="Center" />
+
+                <Button Grid.Column="1"
+                    Text="-"
+                    FontAttributes="Bold"
+                    FontSize="20"
+                    HeightRequest="34"
+                    Padding="0"
+                    HorizontalOptions="Fill"
+                    BackgroundColor="#2C2305"
+                    TextColor="White"
+                    BorderColor="#1B1BCD"
+                    BorderWidth="1"
+                    CornerRadius="3"
+                    Clicked="OnPrevBknClicked" />
+
+                <Button Grid.Column="2"
+                        Text="+"
+                        FontAttributes="Bold"
+                        FontSize="20"
+                        HeightRequest="34"
+                        Padding="0"
+                        HorizontalOptions="Fill"
+                        BackgroundColor="#2C2305"
+                        TextColor="White"
+                        BorderColor="#D61212"
+                        BorderWidth="1"
+                        CornerRadius="3"
+                        Clicked="OnNextBknClicked" />
+            </Grid>
+
+
+
+
+
+
+
+
 
             <!-- 5. ТЕРМИНАЛ -->
             <Grid ColumnDefinitions="*,Auto" HeightRequest="36" Margin="0,2,0,0">

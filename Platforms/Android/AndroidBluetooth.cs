@@ -1576,6 +1576,8 @@ namespace skb_home.Platforms.Android
 
         //событие для БКН
         public event Action<VartaFrameBKN> DataReceivedFrameBKN;
+
+        public event Action<VartaFrameBKN> DataReceivedIdentifierBKN;
         public async Task ReceiverData_Varta832()
         {
             // Если прием уже запущен — второй раз не стартуем 
@@ -1840,7 +1842,7 @@ namespace skb_home.Platforms.Android
 
 
 
-                            //
+                            // идентификатор  для базового БВШВ
 
                             else if (indexString == "00003014")//  Индекс 00003014  строкa - идентификатор  для базового БВШВ
                             {
@@ -1874,18 +1876,6 @@ namespace skb_home.Platforms.Android
 
                                 };
 
-
-                                //if (!string.IsNullOrEmpty(payloadText))
-                                //{
-                                //    frame.Identifier = payloadText;
-                                //}
-
-
-                                // Сохраняем не только текст Value, но и HEX-код байта в Code, обьекты типа VartaValue в коллекцию - Values
-                                //frame.Values.Add(new VartaValue
-                                //{
-                                //    Identifier = payloadText
-                                //});
 
 
 
@@ -2030,8 +2020,45 @@ namespace skb_home.Platforms.Android
 
                             }
 
+                            // логика для индексов идентификаторов БКН (1..15)
+                            else if (indexString == "000131A2" || indexString == "000231A3" || indexString == "000331A4" ||
+                                     indexString == "000431A5" || indexString == "000531A6" || indexString == "000631A7" ||
+                                     indexString == "000731A8" || indexString == "000831A9" || indexString == "000931AA" ||
+                                     indexString == "000A31AB" || indexString == "000B31AC" || indexString == "000C31AD" ||
+                                     indexString == "000D31AE" || indexString == "000E31AF" || indexString == "000F31B0")
+                            {
+
+                                // Ищем в массиве payload первый байт 0x00 - как терминатор строки (конец текста)
+                                int nulIndex = Array.IndexOf(payload, (byte)0x00);
+
+                                // Если терминатор найден, то длина текста до него, иначе длина всего payload
+                                //если нашли ноль, то берем длину строго до него. Если нуля нет (текст занимает весь массив без остатка), берем всю длину payload.Length.
+                                int textLen = nulIndex >= 0 ? nulIndex : payload.Length;
+
+                                // Создаём объект кодировки Windows-1251 (CP1251)
+                                var enc = Encoding.GetEncoding(1251); // CP1251
+
+                                // Преобразуем байты payload в строку с использованием кодировки CP1251, начиная с нулевого индекса и длиной textLen
+                                payloadText = enc.GetString(payload, 0, textLen).Trim();
+
+                                // Субиндекс 
+                                int loopNumber = subindex;
 
 
+
+                                var frame = new VartaFrameBKN()
+                                {
+                                    Identifier = payloadText,
+                                    SubIndex = loopNumber.ToString("X2"),
+                                    Index  = indexString
+
+
+                                };
+
+                                 DataReceivedIdentifierBKN?.Invoke(frame);
+
+
+                            }
 
 
 

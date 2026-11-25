@@ -74,6 +74,7 @@ namespace skb_home
 
         // для БКН
         event Action<VartaFrameBKN> DataReceivedFrameBKN;
+        event Action<VartaFrameBKN> DataReceivedIdentifierBKN;
 
     }
 }
