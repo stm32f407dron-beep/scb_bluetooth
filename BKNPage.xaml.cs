@@ -57,6 +57,9 @@ public partial class BKNPage : ContentPage
     };
 
 
+    private bool _isHeaderProcessingIdentifier = false;
+
+
     public BKNPage(IBluetooth_service bluetoothService)
 	{
 
@@ -225,7 +228,7 @@ public partial class BKNPage : ContentPage
 
             
             int startIndex = (bknNumber - 1) * 8;
-
+            // заполняем все 8 шлейфов
             for (int i = 0; i < 8; i++)
             {
                 if (startIndex + i < _allLoops.Count) 
@@ -296,9 +299,9 @@ public partial class BKNPage : ContentPage
     private void ShowBlock(int blockIndex)
     {
 
-        //вычисляем ячейку памяти
+        //вычисляем ячейку памяти 
         int modul_bkn = blockIndex;
-
+        // стартовый индекс
         int startIndex = (modul_bkn  - 1) * 8;
 
         //вначале стираем коллекцию
@@ -344,7 +347,32 @@ public partial class BKNPage : ContentPage
 
     private async void OnClearClicked(object sender, EventArgs e)
     {
-        await DisplayAlert("Видалення", "Функція у розробці", "OK");
+
+        //вычисляем ячейку памяти 
+        int modul_bkn = BKN_modul;
+        // проверка
+        if (modul_bkn < 1 || modul_bkn > 15) return;
+        // стартовый индекс
+        int startIndex = (modul_bkn - 1) * 8;
+        // проверка
+        if (startIndex < 0 || startIndex + 8 > _allLoops.Count) return;
+
+
+        bool confirm = await DisplayAlert("Очищення", $"Очистити дані БКН {modul_bkn}?", "Так", "Ні");
+        if (!confirm) return;
+
+        for (int i = 0; i < 8; i++)
+        {
+
+            _allLoops[startIndex + i].Identifier = "null";
+            _allLoops[startIndex + i].TypeText = "null";
+            _allLoops[startIndex + i].TypeCode = "null";
+            _allLoops[startIndex + i].StatusText = "null";
+            _allLoops[startIndex + i].StatusCode = "null";
+            
+        }
+
+
     }
 
     private async void OnSaveClicked(object sender, EventArgs e) => await DisplayAlert("Збереження", "Функція у розробці", "OK");
@@ -385,7 +413,7 @@ public partial class BKNPage : ContentPage
     }
 
 
-
+    //подготовка отправки команды Тх
     private string BuildCommand(int deviceAddress, int bknNumber)
     {
         byte[] frameBytes = null;
@@ -426,7 +454,7 @@ public partial class BKNPage : ContentPage
 
 
 
-
+    // ввод значения
     private  void OnRemoteEntryChanged(object sender, TextChangedEventArgs e)
     {
         if (int.TryParse(e.NewTextValue, out int bkn) && bkn >= 1 && bkn <= 15)
@@ -445,7 +473,7 @@ public partial class BKNPage : ContentPage
         }
     }
 
-
+    // задача для токена отмена - для быстрого листания модулей БКН
     private async Task ScheduleShowBlockAsync(int bkn)// таймер отмены
     {
         _showBlockCts?.Cancel();
@@ -456,7 +484,7 @@ public partial class BKNPage : ContentPage
 
         try
         {
-            await Task.Delay(500, cts.Token);
+            await Task.Delay(500, cts.Token); // переход в catch  если пришла отмена до 500ms
 
             Dispatcher.Dispatch(delegate ()
             {
@@ -498,7 +526,7 @@ public partial class BKNPage : ContentPage
 
     private async void OnClearTerminalClicked(object sender, EventArgs args) { label4.Text = ""; }
 
-
+    // обработчик прерывания для терминала
     public void AddTerminalText(string text) 
     {
         if (TerminalSwitch?.IsToggled != true) return; //выходим если свитч терминал - false
@@ -514,7 +542,7 @@ public partial class BKNPage : ContentPage
     }
 
 
-
+    // кнопки по просмотру блоков БКН
     private  void OnPrevBknClicked(object sender, EventArgs e)
     {
         //  ChangeBknReview(-1); _isProcessing_next 
@@ -574,7 +602,7 @@ public partial class BKNPage : ContentPage
     }
 
 
-
+    // формирование строки для считывания идентификатора
     private string BuildIdentifierCommand_BKN(byte read, int deviceAddress, string indxstring, byte subindx, int len)
     {
         // переводим строку индекс в массив байт
@@ -611,7 +639,7 @@ public partial class BKNPage : ContentPage
     }
 
 
-
+    // задача для считывания идентификатора БКН
     private async Task OnHeaderIdentifierClickedBKN_method() 
     {
 
@@ -634,6 +662,48 @@ public partial class BKNPage : ContentPage
     
     }
 
+    //
+    private async void OnHeaderIdentifierBKNClicked(object sender, EventArgs e) 
+    {
+        if (_isHeaderProcessingIdentifier) return;
+           if (sender is not Button b) return;
+
+        
+            Color? oldColor = b.BackgroundColor;
+
+        try
+        {
+            _isHeaderProcessingIdentifier = true;
+            b.BackgroundColor = Colors.Azure;
+            await Task.Delay(150);
+
+            await Navigation.PushModalAsync(new IdentifierBKNPage( _bluetoothService, _allLoops) );
+
+
+
+
+
+
+        }
+        catch (Exception)
+        {
+
+            await DisplayAlertAsync("Помилка","Не вдала спроба перейти на сторінку","ОК");
+        }
+        finally
+        {
+            b.BackgroundColor = oldColor;
+            _isHeaderProcessingIdentifier = false;
+        }
+              
+
+          
+                
+                
+        
+
+      //  await DisplayAlertAsync("Ідентифікатор", "Перейти до зміни ?", "Так", "Ні"); 
+    }
 
 
 

@@ -93,7 +93,7 @@ public partial class MainPage : ContentPage
         CarouselItems = new ObservableCollection<CarouselItem>
             {
               //  new CarouselItem { Title = "ВАРТА 1/816", ImagePath = "varta.jpg", IconFallback = "" }, // Первая страница с рисунком
-                new CarouselItem { Title = "ВАРТА 2/816", ImagePath = "varta.jpg", IconFallback = "" }, // Вторая страница со снежинкой
+                new CarouselItem { Title = "ВАРТА 816", ImagePath = "varta.jpg", IconFallback = "" }, // Вторая страница со снежинкой
                 new CarouselItem { Title = "ВАРТA 832", ImagePath = "v_832.jpg", IconFallback = "" } // Третья страница со снежинкой
             };
 
@@ -219,7 +219,7 @@ public partial class MainPage : ContentPage
             }
 
             // Переход на  страницу Varta_1_816 "ВАРТА 2/816"
-            if (selectedItem.Title == "ВАРТА 2/816")
+            if (selectedItem.Title == "ВАРТА 816")
             {
 #if ANDROID
                 Android.Util.Log.Info("MainPage", "Navigating to Settingpage.");

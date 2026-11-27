@@ -65,83 +65,83 @@ public partial class EditTypesPopup : ContentPage
 
         // обработчик приема данных от Bluetooth после отправки команды на чтение буферов(нажатие кнопки Зберегти)
 
-        _bluetoothService?.DataReceivedBuffer += delegate (VartaFrame frame)
-        {
-            string address = frame.Adress;
-            string indexString = frame.Index;
-            string subIndex = frame.SubIndex; // идет от 01 до 08 (для шлейфов 1-8)
-            string bufferTypeCode = frame.BufferTypeCode; // данные
+        //_bluetoothService?.DataReceivedBuffer += delegate (VartaFrame frame)
+        //{
+        //    string address = frame.Adress;
+        //    string indexString = frame.Index;
+        //    string subIndex = frame.SubIndex; // идет от 01 до 08 (для шлейфов 1-8)
+        //    string bufferTypeCode = frame.BufferTypeCode; // данные
 
-            if (int.TryParse(subIndex, out int subIndexValue)) // Преобразуем subIndex в целое число
-            {
-                int collectionIndex = subIndexValue - 1; // Чтоб склыдывало в колекцию  ObservableCollection<LoopRowModel> _loopsToEdit с 0 до 7 (для шлейфов 1-8)
+        //    if (int.TryParse(subIndex, out int subIndexValue)) // Преобразуем subIndex в целое число
+        //    {
+        //        int collectionIndex = subIndexValue - 1; // Чтоб склыдывало в колекцию  ObservableCollection<LoopRowModel> _loopsToEdit с 0 до 7 (для шлейфов 1-8)
 
-                if (collectionIndex >= 0 && collectionIndex < _loopsToEdit.Count && !string.IsNullOrEmpty(bufferTypeCode))
-                {
-                    var loop = _loopsToEdit[collectionIndex];// Получаем конкретный шлейф из коллекции по индексу loop - ссылка на объект LoopRowModel  коллекции _loopsToEdit
+        //        if (collectionIndex >= 0 && collectionIndex < _loopsToEdit.Count && !string.IsNullOrEmpty(bufferTypeCode))
+        //        {
+        //            var loop = _loopsToEdit[collectionIndex];// Получаем конкретный шлейф из коллекции по индексу loop - ссылка на объект LoopRowModel  коллекции _loopsToEdit
 
-                    // Оновлюємо дані у UI-потоці
-                    MainThread.BeginInvokeOnMainThread(() =>
-                    {
+        //            // Оновлюємо дані у UI-потоці
+        //            MainThread.BeginInvokeOnMainThread(() =>
+        //            {
 
-                        int globalIndex = loop.Number - 1; // глобальный індекс для складирования данных в глобальную память _allLoopsRef
+        //                int globalIndex = loop.Number - 1; // глобальный індекс для складирования данных в глобальную память _allLoopsRef
 
-                        // ⭐ ВІДПРАВЛЯЄМО В ДЕБАГ ДЛЯ ПЕРЕВІРКИ
-                        System.Diagnostics.Debug.WriteLine($"[GLOBAL SYNC] ШС LoopNumber: {loop.LoopNumber} | Number (глобальний): {loop.Number} | calculated globalIndex: {globalIndex} | Code: {bufferTypeCode}");
+        //                // ⭐ ВІДПРАВЛЯЄМО В ДЕБАГ ДЛЯ ПЕРЕВІРКИ
+        //                System.Diagnostics.Debug.WriteLine($"[GLOBAL SYNC] ШС LoopNumber: {loop.LoopNumber} | Number (глобальний): {loop.Number} | calculated globalIndex: {globalIndex} | Code: {bufferTypeCode}");
 
-                        // Заполняем свойства BufferTypeCode и BufferTypeText для конкретного шлейфа
-                        loop.BufferTypeCode = bufferTypeCode;
-
-
-
-                        if (int.TryParse(bufferTypeCode, out int codeIndex) && codeIndex >= 0 && codeIndex < _typeValues.Length)
-                        {
-                            loop.BufferTypeText = _typeValues[codeIndex];//   вычисляем текстовое значение типа по индексу из массива _typeValues
-
-
-                            if (globalIndex >= 0 && globalIndex < _allLoopsRef.Count)
-                            {
-                                // Записуємо одразу в глобальну пам'ять(_allLoopsRef) батьківської сторінки
-                                _allLoopsRef[globalIndex].BufferTypeCode = bufferTypeCode;
-                                _allLoopsRef[globalIndex].BufferTypeText = loop.BufferTypeText;
-                            }
+        //                // Заполняем свойства BufferTypeCode и BufferTypeText для конкретного шлейфа
+        //                loop.BufferTypeCode = bufferTypeCode;
 
 
 
+        //                if (int.TryParse(bufferTypeCode, out int codeIndex) && codeIndex >= 0 && codeIndex < _typeValues.Length)
+        //                {
+        //                    loop.BufferTypeText = _typeValues[codeIndex];//   вычисляем текстовое значение типа по индексу из массива _typeValues
 
-                        }
-                        else
-                        {
-                            loop.BufferTypeText = "null"; // если код не валидный, то ставим "null" в текстовое значение типа
 
-                            if (globalIndex >= 0 && globalIndex < _allLoopsRef.Count)
-                            {
-                                // Записуємо одразу в глобальну пам'ять(_allLoopsRef) батьківської сторінки
-                                _allLoopsRef[globalIndex].BufferTypeCode = "null";
-                                _allLoopsRef[globalIndex].BufferTypeText = "null";
-                            }
-                        }
-
-                        // проверка и прорисовка в UI для конкретного шлейфа, если он есть в словаре _spanBuffers
-                        if (_spanBuffers.ContainsKey(loop)) //содержит ли словарь обьект коллекции loop
-                        {
-                            // непосредственная запись через Техт
-                            _spanBuffers[loop].Text = loop.BufferTypeText == "null" ? "(null)" : $"({loop.BufferTypeText})";
-
-                        }
-
-                        // ⭐ Те, про що ти казав: просто записуємо новий код у текст цього Entry!
-                        if (loop.AssociatedEntry != null)
-                        {
-                            loop.AssociatedEntry.Text = bufferTypeCode == "null" ? "" : bufferTypeCode;
-                        }
+        //                    if (globalIndex >= 0 && globalIndex < _allLoopsRef.Count)
+        //                    {
+        //                        // Записуємо одразу в глобальну пам'ять(_allLoopsRef) батьківської сторінки
+        //                        _allLoopsRef[globalIndex].BufferTypeCode = bufferTypeCode;
+        //                        _allLoopsRef[globalIndex].BufferTypeText = loop.BufferTypeText;
+        //                    }
 
 
 
-                    });
-                }
-            }
-        };
+
+        //                }
+        //                else
+        //                {
+        //                    loop.BufferTypeText = "null"; // если код не валидный, то ставим "null" в текстовое значение типа
+
+        //                    if (globalIndex >= 0 && globalIndex < _allLoopsRef.Count)
+        //                    {
+        //                        // Записуємо одразу в глобальну пам'ять(_allLoopsRef) батьківської сторінки
+        //                        _allLoopsRef[globalIndex].BufferTypeCode = "null";
+        //                        _allLoopsRef[globalIndex].BufferTypeText = "null";
+        //                    }
+        //                }
+
+        //                // проверка и прорисовка в UI для конкретного шлейфа, если он есть в словаре _spanBuffers
+        //                if (_spanBuffers.ContainsKey(loop)) //содержит ли словарь обьект коллекции loop
+        //                {
+        //                    // непосредственная запись через Техт
+        //                    _spanBuffers[loop].Text = loop.BufferTypeText == "null" ? "(null)" : $"({loop.BufferTypeText})";
+
+        //                }
+
+        //                // ⭐ Те, про що ти казав: просто записуємо новий код у текст цього Entry!
+        //                if (loop.AssociatedEntry != null)
+        //                {
+        //                    loop.AssociatedEntry.Text = bufferTypeCode == "null" ? "" : bufferTypeCode;
+        //                }
+
+
+
+        //            });
+        //        }
+        //    }
+        //};
 
 
 
@@ -151,6 +151,111 @@ public partial class EditTypesPopup : ContentPage
 
 
     }
+
+
+    private void OnDataReceivedBuffer(VartaFrame frame)
+    {
+        // здесь обработка пришедшего кадра
+        string address = frame.Adress;
+        string indexString = frame.Index;
+        string subIndex = frame.SubIndex; // идет от 01 до 08 (для шлейфов 1-8)
+        string bufferTypeCode = frame.BufferTypeCode; // данные
+
+        if (int.TryParse(subIndex, out int subIndexValue)) // Преобразуем subIndex в целое число
+        {
+            int collectionIndex = subIndexValue - 1; // Чтоб склыдывало в колекцию  ObservableCollection<LoopRowModel> _loopsToEdit с 0 до 7 (для шлейфов 1-8)
+
+            if (collectionIndex >= 0 && collectionIndex < _loopsToEdit.Count && !string.IsNullOrEmpty(bufferTypeCode))
+            {
+                var loop = _loopsToEdit[collectionIndex];// Получаем конкретный шлейф из коллекции по индексу loop - ссылка на объект LoopRowModel  коллекции _loopsToEdit
+
+                // Оновлюємо дані у UI-потоці
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+
+                    int globalIndex = loop.Number - 1; // глобальный індекс для складирования данных в глобальную память _allLoopsRef
+
+                    // ⭐ ВІДПРАВЛЯЄМО В ДЕБАГ ДЛЯ ПЕРЕВІРКИ
+                    System.Diagnostics.Debug.WriteLine($"[GLOBAL SYNC] ШС LoopNumber: {loop.LoopNumber} | Number (глобальний): {loop.Number} | calculated globalIndex: {globalIndex} | Code: {bufferTypeCode}");
+
+                    // Заполняем свойства BufferTypeCode и BufferTypeText для конкретного шлейфа
+                    loop.BufferTypeCode = bufferTypeCode;
+
+
+
+                    if (int.TryParse(bufferTypeCode, out int codeIndex) && codeIndex >= 0 && codeIndex < _typeValues.Length)
+                    {
+                        loop.BufferTypeText = _typeValues[codeIndex];//   вычисляем текстовое значение типа по индексу из массива _typeValues
+
+
+                        if (globalIndex >= 0 && globalIndex < _allLoopsRef.Count)
+                        {
+                            // Записуємо одразу в глобальну пам'ять(_allLoopsRef) батьківської сторінки
+                            _allLoopsRef[globalIndex].BufferTypeCode = bufferTypeCode;
+                            _allLoopsRef[globalIndex].BufferTypeText = loop.BufferTypeText;
+                        }
+
+
+
+
+                    }
+                    else
+                    {
+                        loop.BufferTypeText = "null"; // если код не валидный, то ставим "null" в текстовое значение типа
+
+                        if (globalIndex >= 0 && globalIndex < _allLoopsRef.Count)
+                        {
+                            // Записуємо одразу в глобальну пам'ять(_allLoopsRef) батьківської сторінки
+                            _allLoopsRef[globalIndex].BufferTypeCode = "null";
+                            _allLoopsRef[globalIndex].BufferTypeText = "null";
+                        }
+                    }
+
+                    // проверка и прорисовка в UI для конкретного шлейфа, если он есть в словаре _spanBuffers
+                    if (_spanBuffers.ContainsKey(loop)) //содержит ли словарь обьект коллекции loop
+                    {
+                        // непосредственная запись через Техт
+                        _spanBuffers[loop].Text = loop.BufferTypeText == "null" ? "(null)" : $"({loop.BufferTypeText})";
+
+                    }
+
+                    // ⭐ Те, про що ти казав: просто записуємо новий код у текст цього Entry!
+                    if (loop.AssociatedEntry != null)
+                    {
+                        loop.AssociatedEntry.Text = bufferTypeCode == "null" ? "" : bufferTypeCode;
+                    }
+
+
+
+                });
+            }
+        }
+
+
+
+
+
+
+    }
+
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _bluetoothService?.DataReceivedBuffer -= OnDataReceivedBuffer;
+        _bluetoothService?.DataReceivedBuffer += OnDataReceivedBuffer;
+
+
+    }
+
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+        _bluetoothService?.DataReceivedBuffer -= OnDataReceivedBuffer;
+    }
+
+
 
     private void BuildRows()
     {
