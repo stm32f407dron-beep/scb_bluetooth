@@ -57,7 +57,7 @@ public partial class EditTypesPopup : ContentPage
         }
 
 
-
+        
 
         BuildRows();
 

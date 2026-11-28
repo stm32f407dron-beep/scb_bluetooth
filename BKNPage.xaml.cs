@@ -677,7 +677,7 @@ public partial class BKNPage : ContentPage
             b.BackgroundColor = Colors.Azure;
             await Task.Delay(150);
 
-            await Navigation.PushModalAsync(new IdentifierBKNPage( _bluetoothService, _allLoops) );
+            await Navigation.PushModalAsync(new IdentifierBKNPage( _bluetoothService, _allLoops, _currentDeviceAddress) );
 
 
 
