@@ -1,9 +1,12 @@
 ﻿using Android.App;
+using Android.Bluetooth;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Android.Widget;
 using skb_home.Platforms.Android;
+using static AndroidX.RecyclerView.Widget.RecyclerView;
+using static Microsoft.Maui.ApplicationModel.Permissions;
 
 
 namespace skb_home
@@ -12,10 +15,28 @@ namespace skb_home
     public class MainActivity : MauiAppCompatActivity // По сути, это мост между Android‑системой и MAUI‑приложением.
     {
 
+        // Константа для кода запроса включения Bluetooth
+        // TaskCompletionSource позволяет «заморозить» задачу в состоянии ожидания и
+        // завершить её вручную из другого метода, когда придёт ответ от системы Android.
+        public const int RequestEnableBtCode = 1002;
+        private TaskCompletionSource<bool>? _enableBtTcs; // по сути создаем задачу - коробку, в которую Android положит результат включения Bluetooth (true/false) и мы сможем его получить в асинхронном методе.
+
+
+
 
         // Статическое свойство для хранения ссылки на текущий экземпляр MainActivity
         public static MainActivity Instance { get; private set; }
 
+
+        // Событие, которое сработает, когда MainActivity вернётся на передний план
+        public static event Action? Resumed;
+
+
+        protected override void OnResume()
+        {
+            base.OnResume();
+            Resumed?.Invoke();
+        }
 
         public void SetRequestedOrientation(ScreenOrientation orientation)
         {
@@ -110,6 +131,90 @@ namespace skb_home
             Android.Util.Log.Info("MainActivity", "OnRequestPermissionsResult called.");
 #pragma warning restore CA1416 // Проверка совместимости платформы
             BluetoothPermissionsHelper.OnRequestPermissionsResult(requestCode, permissions, grantResults);// моя  логика
+        }
+
+
+
+
+
+        //        Частые нюансы на практике
+        //btManager или adapter может быть null: например, на эмуляторе или специфическом устройстве без Bluetooth.
+        //Поэтому безопасные проверки на null (btManager?.Adapter и if (adapter == null)) здесь обязательны.
+
+        //Где вызывать GetSystemService: лучше вызывать на Context / Activity (например, в MainActivity или Platform.CurrentActivity ?? Android.App.Application.Context).
+        //В некоторых сценариях на Android Application.Context тоже работает, но для запуска диалогов/активностей надёжнее опираться на актуальный контекст.
+
+        //Разница между BluetoothManager и BluetoothAdapter:
+
+        //BluetoothManager — доступ к сервису и списку устройств (в т.ч.GetConnectedDevices(ProfileType.Gatt)).
+
+        //BluetoothAdapter — состояние самого адаптера(IsEnabled), сканирование/подключение и системный запрос на включение(ActionRequestEnable).
+
+
+        // для блютуз-диалога включения Bluetooth 
+        public Task<bool> RequestEnableBluetoothAsync()
+        {
+            // строка берёт у системы Android системный сервис Bluetooth и приводит его к типу BluetoothManager.
+            // BluetoothManager — это системный сервис Android, который управляет Bluetooth-адаптером и его состоянием.
+            // Получаем BluetoothManager из системного сервиса Android
+            // Context.BluetoothService — это ключ для получения системного сервиса Bluetooth. Context — это базовый класс для доступа к системным сервисам Android
+            // и унаследуется от Activity.
+            var btManager = GetSystemService(Android.Content.Context.BluetoothService) as Android.Bluetooth.BluetoothManager;
+            // BluetoothManager — это управляющая обёртка/менеджер вокруг Bluetooth-подсистемы
+            // (например, через него можно получить список подключённых устройств по профилю GATT и
+            // добраться до главного объекта — радиомодуля/адаптера).
+            var adapter = btManager?.Adapter;
+
+            // завершаем задачу сразу, если адаптер уже включён или отсутствует (например, на эмуляторе)
+            if (adapter == null)
+                return Task.FromResult(false);
+            // Если Bluetooth уже включён, возвращаем завершённую задачу с результатом true
+            if (adapter.IsEnabled)
+                return Task.FromResult(true);
+
+            // Если запрос уже висит, переиспользуем или возвращаем текущую задачу
+            // Если запрос уже висит, переиспользуем или возвращаем текущую задачу
+            // !_enableBtTcs.Task.IsCompleted — системное окно включения Bluetooth всё ещё открыто, и пользователь ещё не нажал «Разрешить» или «Запретить».
+            if (_enableBtTcs != null && !_enableBtTcs.Task.IsCompleted)
+                return _enableBtTcs.Task; // возвращаем ту же самую «коробку-задачу» (_enableBtTcs.Task), которая ещё не завершена — потому что системное окно Bluetooth всё ещё висит на экране, пользователь пока ничего не нажал, и результата (true или false) ещё нет.
+
+            // тут мы создаем новую «коробку-задачу» TaskCompletionSource<bool>, которая будет ожидать ответа пользователя на запрос включения Bluetooth.
+            _enableBtTcs = new TaskCompletionSource<bool>();
+            // Создаём Intent для запроса включения Bluetooth
+            var intent = new Android.Content.Intent(Android.Bluetooth.BluetoothAdapter.ActionRequestEnable);
+            // Запускаем системное окно включения Bluetooth и ожидаем результат в OnActivityResult
+            StartActivityForResult(intent, RequestEnableBtCode);
+            // Возвращаем задачу, которая будет завершена в OnActivityResult после того, как пользователь ответит на запрос включения Bluetooth
+            return _enableBtTcs.Task;
+        }
+
+
+        // Этот метод вызывается системой Android после того, как пользователь ответил на запрос включения Bluetooth.
+        // requestCode — код запроса, который мы передали в StartActivityForResult (RequestEnableBtCode).
+        // resultCode — результат действия пользователя (Android.App.Result.Ok, если пользователь разрешил включение Bluetooth).
+
+        //Это переопределённый метод жизненного цикла Activity в Android: когда ты запускаешь другое окно/диалог через StartActivityForResult(...)
+        //и оно закрывается, система Android вызывает OnActivityResult у вызвавшей активности (MainActivity) и передаёт туда код запроса, статус результата и опциональные данные.
+        protected override void OnActivityResult(int requestCode, Android.App.Result resultCode, Android.Content.Intent? data)
+        {
+            base.OnActivityResult(requestCode, resultCode, data);
+            // Фильтруем только наш запрос на включение Bluetooth (1002)
+            if (requestCode == RequestEnableBtCode && _enableBtTcs != null)
+            {
+                // Если пользователь разрешил включение Bluetooth, resultCode будет Android.App.Result.Ok
+                bool enabled = resultCode == Android.App.Result.Ok;
+                // Завершаем задачу и передаём результат (true/false) в «коробку-задачу» TaskCompletionSource<bool>
+                _enableBtTcs.TrySetResult(enabled);
+                // После завершения задачи освобождаем ссылку на TaskCompletionSource, чтобы не держать лишние объекты в памяти
+                _enableBtTcs = null;
+            }
+        }
+
+        // переход в настройки для блютуза андроида 
+        public void OpenBluetoothSettings()
+        {
+            var intent = new Android.Content.Intent(Android.Provider.Settings.ActionBluetoothSettings);
+            StartActivity(intent);
         }
 
 

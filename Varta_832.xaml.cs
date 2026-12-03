@@ -46,9 +46,11 @@ public partial class Varta_832 : ContentPage
     //пока не используем
     private bool Bvsh_modul = false;
 
-    // для предотвращения повторного создания страницы
+    // для предотвращения повторного создания страницы для БКН при повторном нажатии на вкладку
     private BKNPage? bKNPage;
 
+    // для предотвращения повторного создания страницы для BVK при повторном нажатии на вкладку
+    private BVK8Page? bVK8Page;
 
     private bool Page_OnStubTabClicked = false;
 
@@ -610,10 +612,17 @@ public partial class Varta_832 : ContentPage
                 else if (tabName == "BVK")
                 {
                     // Логіка для BVK
+                  
+
+
                 }
                 else if (tabName == "БВК-8")
                 {
                     // Логіка для БВК-8
+                    bVK8Page ??= new BVK8Page();
+                    if (Navigation.NavigationStack.LastOrDefault() != bVK8Page) { await Navigation.PushAsync(bVK8Page); }
+
+
                 }
                 else if (tabName == "Реле")
                 {

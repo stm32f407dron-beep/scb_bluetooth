@@ -2,6 +2,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Input;
+//using Android.App;
 //using static skb_home.MainPage;
 
 namespace skb_home;
@@ -19,6 +20,11 @@ public partial class scan : ContentPage
     //
     public ICommand ItemSelectedCommand { get; }// Команда для обработки выбора элемента - прибора
 
+
+    // для передачи блютуза
+ 
+    private bool _suppressBluetoothToggle = false;
+    bool isBtEnabled = false;
 
     public scan(IBluetooth_service bluetooth)
     {
@@ -58,6 +64,81 @@ public partial class scan : ContentPage
         BindingContext = this;// Установка контекста привязки
     }
 
+
+    // при открытии страницы проверяем включён ли блютуз
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+
+
+        MainActivity.Resumed -= OnMainActivityResumed; // Подписка на событие возобновления активности
+        MainActivity.Resumed += OnMainActivityResumed; // Отписка от события возобновления активности
+
+        isBtEnabled = false;
+        // Получаем состояние Bluetooth через BluetoothManager
+        var manager = Android.App.Application.Context?.GetSystemService(Android.Content.Context.BluetoothService) as Android.Bluetooth.BluetoothManager;
+        // Проверяем, включён ли Bluetooth, и устанавливаем значение isBtEnabled
+        isBtEnabled = manager?.Adapter?.IsEnabled ?? false;
+        // Предотвращаем повторный вызов обработчика переключателя
+        _suppressBluetoothToggle = true;
+
+        try
+        {
+            // Устанавливаем состояние переключателя Bluetooth в соответствии с текущим состоянием
+            BluetoothSwitch.IsToggled = isBtEnabled;
+        }
+        finally
+        {
+            // Сбрасываем флаг, чтобы разрешить обработку переключателя в будущем
+            _suppressBluetoothToggle = false;
+        }
+
+
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+
+        MainActivity.Resumed -= OnMainActivityResumed;
+    }
+
+
+    // включение и выключение блютуза
+    private bool IsSystemBluetoothEnabled()
+    {
+
+        var manager = Android.App.Application.Context?
+            .GetSystemService(Android.Content.Context.BluetoothService) as Android.Bluetooth.BluetoothManager;
+        return manager?.Adapter?.IsEnabled ?? false;
+
+   
+
+    }
+    // Метод для синхронизации состояния переключателя Bluetooth с системным состоянием
+    private void SyncBluetoothSwitch()
+    {
+        isBtEnabled = IsSystemBluetoothEnabled();
+
+        _suppressBluetoothToggle = true;
+        try
+        {
+            BluetoothSwitch.IsToggled = isBtEnabled;
+        }
+        finally
+        {
+            _suppressBluetoothToggle = false;
+        }
+    }
+
+
+
+    // обработчик события  фона  для блютуза
+    private void OnMainActivityResumed()
+    {
+        // OnResume вызывается на UI-потоке Android, но на всякий случай безопасно синхронизируем
+        MainThread.BeginInvokeOnMainThread(SyncBluetoothSwitch);
+    }
 
 
     private async void OnItemSelected(CarouselItemScan selectedItem)
@@ -103,7 +184,7 @@ public partial class scan : ContentPage
         // Цикл только при включённом вращении
         while (_isRotating)
         {
-            await rotatingImage.RotateYTo(360, 1000); // Вращение
+            await rotatingImage.RotateYTo(360, 1600); // Вращение
             rotatingImage.RotationY = 0; // Сброс угла
         }
     }
@@ -261,12 +342,75 @@ public partial class scan : ContentPage
 
 
 
-    ////
+    ////блютуз
+    private async void OnBluetoothToggled(object sender, ToggledEventArgs e)
+    {
+        // Предотвращаем повторный вызов обработчика, если уже выполняется
+        if (_suppressBluetoothToggle)
+            return;
+        // Устанавливаем флаг, чтобы предотвратить повторный вызов
+        _suppressBluetoothToggle = true;
+
+        try
+        {
+            bool currentBtEnabled = false;
+
+            // Получаем состояние Bluetooth через BluetoothManager
+            var manager = Android.App.Application.Context?.GetSystemService(Android.Content.Context.BluetoothService) as Android.Bluetooth.BluetoothManager;
+            // Проверяем, включён ли Bluetooth, и устанавливаем значение в currentBtEnabled
+            currentBtEnabled = manager?.Adapter?.IsEnabled ?? false;
+            // Сохраняем текущее состояние Bluetooth в isBtEnabled
+            isBtEnabled = currentBtEnabled;
+            // Нажимаем на переключатель для включения или выключения Bluetooth
+            if (e.Value)
+            {
+                // Если Bluetooth уже включён, выходим из метода
+                if (isBtEnabled)
+                    return;
+
+                bool btEnabled = false;
 
 
-    private async void OnBluetoothToggled(object sender, ToggledEventArgs e)//для будущего
-    { }
+                if (MainActivity.Instance != null)
+                {
+                    btEnabled = await MainActivity.Instance.RequestEnableBluetoothAsync();
+                }
 
+
+                isBtEnabled = btEnabled;
+
+                if (!btEnabled)
+                {
+                    if (sender is Switch sw)
+                        sw.IsToggled = false;
+
+                    await DisplayAlert("Bluetooth", "Bluetooth не включён или запрос отклонён.", "OK");
+                }
+            }
+            else
+            {
+
+             //   isBtEnabled = false;
+
+                MainActivity.Instance?.OpenBluetoothSettings();
+
+
+            }
+        }
+        catch (Exception ex)
+        {
+            isBtEnabled = false;
+
+            if (sender is Switch sw)
+                sw.IsToggled = false;
+
+            await DisplayAlert("Ошибка", $"Ошибка при работе с Bluetooth: {ex.Message}", "OK");
+        }
+        finally
+        {
+            _suppressBluetoothToggle = false;
+        }
+    }
 
     private async void OnScanToggled(object sender, ToggledEventArgs e)// Обработчик переключения сканирования
     {
@@ -290,7 +434,7 @@ public partial class scan : ContentPage
                     {
                         StartRotatingImage(); // Вращение запускается
                     });
-                    await DisplayAlert("Scan", "Сканирование началось!", "OK");
+                  //  await DisplayAlert("Scan", "Сканирование началось!", "OK");
                 }
                 else
                 {

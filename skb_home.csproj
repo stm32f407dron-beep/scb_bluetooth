@@ -76,6 +76,9 @@
 	  <MauiXaml Update="BKNPage.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
+	  <MauiXaml Update="BVK8Page.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
 	  <MauiXaml Update="Configurations.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>

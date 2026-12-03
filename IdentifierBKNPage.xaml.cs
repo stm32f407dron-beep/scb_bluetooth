@@ -187,7 +187,7 @@ public partial class IdentifierBKNPage : ContentPage
                         indx[a] = Convert.ToByte(BknIdentifierIndexes[i].Substring(a * 2, 2), 16);
                     }
                     await _bluetoothService?.TransmitterData_write(_initialValues[i], 0x02, (byte)_currentDeviceAddress,indx, 0x0B, true);
-                    await DisplayAlert("фор", $"i={i}:{_initialValues[i]} и {_allLoops?[i * 8].Identifier}", "OK");
+                 //   await DisplayAlert("фор", $"i={i}:{_initialValues[i]} и {_allLoops?[i * 8].Identifier}", "OK");
                     await Task.Delay(150); // Ждем 1 секунду перед закрытием страницы
                  //   await DisplayAlert("фор", $"i={i}:{_initialValues[i]} и {_allLoops?[i * 8].Identifier}", "OK");
 
