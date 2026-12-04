@@ -2,9 +2,22 @@ namespace skb_home;
 
 public partial class BVK8Page : ContentPage
 {
-	public BVK8Page()
+
+    // Ссылка на сервис Bluetooth, который будет использоваться для взаимодействия с Bluetooth-устройствами.
+    private readonly IBluetooth_service _bluetoothService;
+
+   // private BKNPage? _bKNPage;
+
+    private readonly Varta_832 _parentPage;
+    private bool Page_OnStubTabClicked = false;
+
+
+    public BVK8Page(IBluetooth_service bluetoothService, Varta_832 parentPage)
 	{
-		InitializeComponent();
+        _bluetoothService = bluetoothService;
+        _parentPage = parentPage;
+
+        InitializeComponent();
 	}
 
 
@@ -25,44 +38,76 @@ public partial class BVK8Page : ContentPage
       
     }
 
-	private async void OnStubTabClicked(object sender, EventArgs e)
-    {       // Логіка для вкладки "Stub"
+	//private async void OnStubTabClicked(object sender, EventArgs e)
+ //   {
+
+ //       if (Page_OnStubTabClicked) { return; }
+
+ //       Page_OnStubTabClicked = true;
+
+ //       try
+ //       {
+
+ //           if (sender is Button b)
+ //           {
+
+ //               if (b.Text == "БВШ")
+ //               {
+ //                   if (Navigation.NavigationStack.Count > 1) { await Navigation.PopAsync(); }
+
+ //               }
+
+ //               else if (b.Text == "БКН")
+ //               {
+                   
+ //                  await _parentPage.NavigateToBknAsync();
+ //               }
+
+
+ //           }
 
 
 
-        try
-        {
-
-            if (sender is Button b)
-            {
-
-                if (b.Text == "БВШ") { await Navigation.PopAsync(); }
 
 
+ //       }
+ //       catch (Exception)
+ //       {
 
-
-            }
-
-
-
-
-
-        }
-        catch (Exception)
-        {
-
-            throw;
-        }
-        finally
-        {
-            // Завершальні дії, якщо потрібно
-        }
+ //           throw;
+ //       }
+ //       finally
+ //       {
+ //           Page_OnStubTabClicked = false;
+ //       }
         
 
       
+ //   }
+
+    private async void OnStubTabClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button b) return;
+
+        switch (b.Text)
+        {
+            case "БВШ":
+                if (Navigation.NavigationStack.Count > 1)
+                    await Navigation.PopAsync();
+                break;
+
+            case "БКН":
+                await _parentPage.NavigateToBknAsync();
+                break;
+
+            case "БВК-8":
+                await _parentPage.NavigateToBvk8Async();
+                break;
+
+
+            
+        }
     }
-
-
 
 
 }

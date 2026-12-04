@@ -60,10 +60,17 @@ public partial class BKNPage : ContentPage
     private bool _isHeaderProcessingIdentifier = false;
 
 
-    public BKNPage(IBluetooth_service bluetoothService)
+    //переменная для перехода по блочному меню 
+    private bool Page_OnStubTabClicked = false;
+
+    private readonly Varta_832 _parentPage;
+
+
+    public BKNPage(IBluetooth_service bluetoothService, Varta_832 parentPage)
 	{
 
         _bluetoothService = bluetoothService;
+        _parentPage = parentPage;
 		InitializeComponent();
 
         //запуск приема -> Rx
@@ -324,26 +331,88 @@ public partial class BKNPage : ContentPage
 
 
     // переход по блочному меню
-    private async void OnStubTabClicked(object sender, EventArgs e) 
-    {
-
-        if (sender is Button b)
-        {
-
-            if (b.Text == "БВШ")
-            {
-
-                if (Navigation.NavigationStack.Count > 1) { await Navigation.PopAsync(); }
-               
+    //private async void OnStubTabClicked(object sender, EventArgs e) 
+    //{
 
 
-            }
-            else if (b.Text == "BVK") { }
+    //    if (Page_OnStubTabClicked) { return; }
+
+    //    Page_OnStubTabClicked = true;
+
+    //    try
+    //    {
+
+    //        if (sender is Button b)
+    //        {
+
+    //            if (b.Text == "БВШ")
+    //            {
+
+    //                if (Navigation.NavigationStack.Count > 1) { await Navigation.PopAsync(); }
+
+
+
+    //            }
+    //            else if (b.Text == "BVK")
+    //            {
+
+
+
+    //            }
+    //            else if (b.Text == "БВК-8")
+    //            {
+
+
+
+    //            }
+
+
+    //        }
+
+
+    //    }
+    //    catch (Exception)
+    //    {
+
+    //        throw;
+    //    }
+    //    finally
+    //    {
+    //        Page_OnStubTabClicked = false;
+    //    }
+
         
-   
-        }
 
+    //}
+
+
+
+    private async void OnStubTabClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button b) return;
+
+        switch (b.Text)
+        {
+            case "БВШ":
+                if (Navigation.NavigationStack.Count > 1)
+                    await Navigation.PopAsync();
+                break;
+
+            case "БКН":
+                await _parentPage.NavigateToBknAsync();
+                break;
+
+            case "БВК-8":
+                await _parentPage.NavigateToBvk8Async();
+                break;
+        }
     }
+
+
+
+
+
+
 
     private async void OnClearClicked(object sender, EventArgs e)
     {

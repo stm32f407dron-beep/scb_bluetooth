@@ -53,6 +53,8 @@ public partial class Varta_832 : ContentPage
     private BVK8Page? bVK8Page;
 
     private bool Page_OnStubTabClicked = false;
+    // поле для блочного меню - предотвращение повторного нажатия на вкладку
+    private bool _isNavigatingTab;
 
     public Varta_832(IBluetooth_service bluetoothService)
     {
@@ -576,92 +578,201 @@ public partial class Varta_832 : ContentPage
 
     //
     private async void OnSaveClicked(object sender, EventArgs e) => await DisplayAlert("Збереження", "Функція у розробці", "OK");
-    // переход по блокам  меню
-    private async void OnStubTabClicked(object sender, EventArgs e)
-    {
-        
-        if (Page_OnStubTabClicked) return;
 
+    // Задача для открытия страницы по кнопке меню
+    //private async Task OpenTabPageAsync(Page? targetPage)
+    //{
+    //    if (targetPage == null) return;
+
+    //    // Не пушим страницу поверх самой себя, если она уже на вершине стека
+    //    if (Navigation.NavigationStack.LastOrDefault() != targetPage)
+    //    {
+    //        await Navigation.PushAsync(targetPage);
+    //    }
+    //}
+
+
+    private async Task OpenTabPageAsync(Page? targetPage)
+    {
+        if (targetPage == null) return;
+
+        // Если страница уже есть где-то в стеке навигации — не делаем PushAsync поверх
+        if (Navigation.NavigationStack.Contains(targetPage))
+            return;
+
+        await Navigation.PushAsync(targetPage);
+    }
+
+
+
+
+    // Навигация к странице БКН
+    public async Task NavigateToBknAsync()
+    {
+        if (_isNavigatingTab) return;
+        _isNavigatingTab = true;
         try
         {
-            Page_OnStubTabClicked = true;
-
-            if (sender is Button b)
-            {
-
-                string tabName = b.Text;
-
-                if (tabName == "БКН")
-                {
-
-
-                    var sw = System.Diagnostics.Stopwatch.StartNew();
-                    //проверка была ли уже создана страница БКН, если нет создаем, а если не налл то оставляем как есть
-                    bKNPage ??= new BKNPage(_bluetoothService);
-                    System.Diagnostics.Debug.WriteLine($"Create BKNPage: {sw.ElapsedMilliseconds} ms");
-                    // проверка не открыта ли она сейчас. Метод LastOrDefault() берет последний элемент из стека страниц и сравнивает с текущей страницей
-                    if (Navigation.NavigationStack.LastOrDefault() != bKNPage)
-                    {
-                        await Navigation.PushAsync(bKNPage);
-                        System.Diagnostics.Debug.WriteLine($"After PushAsync: {sw.ElapsedMilliseconds} ms");
-                    }
-
-
-                }
-
-                else if (tabName == "BVK")
-                {
-                    // Логіка для BVK
-                  
-
-
-                }
-                else if (tabName == "БВК-8")
-                {
-                    // Логіка для БВК-8
-                    bVK8Page ??= new BVK8Page();
-                    if (Navigation.NavigationStack.LastOrDefault() != bVK8Page) { await Navigation.PushAsync(bVK8Page); }
-
-
-                }
-                else if (tabName == "Реле")
-                {
-                    // Логіка для Реле
-                }
-                else if (tabName == "Віртуальні ключі")
-                {
-                    // Логіка для Віртуальних ключів
-                }
-                else if (tabName == "CIE")
-                {
-                    // Логіка для CIE
-                }
-                else if (tabName == "Configuration of loops from a file")
-                {
-                    // Логіка для завантаження конфігурації з файлу
-                }
-                else
-                {
-                    // Універсальна заглушка для інших
-                    await DisplayAlert("Вкладка", $"Розділ '{tabName}' у розробці", "OK");
-                }
-
-               
-
-            }
-
-
-
+            bKNPage ??= new BKNPage(_bluetoothService, this);
+            await OpenTabPageAsync(bKNPage);
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Помилка", $"Не вдалося перейти на вкладку: {ex.Message}", "OK");
-           
+            await DisplayAlert("Помилка", $"Не вдалося перейти на вкладку БКН: {ex.Message}", "OK");
+        }   
+        finally
+        {
+            _isNavigatingTab = false;
         }
-        finally { Page_OnStubTabClicked = false; }  
-
-
     }
+    // Навигация к странице БВК-8
+    public async Task NavigateToBvk8Async()
+    {
+        if (_isNavigatingTab) return;
+        _isNavigatingTab = true;
+        try
+        {
+            bVK8Page ??= new BVK8Page(_bluetoothService, this);
+            await OpenTabPageAsync(bVK8Page);
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Помилка", $"Не вдалося перейти на вкладку БВК-8: {ex.Message}", "OK");
+        }
+        finally
+        {
+            _isNavigatingTab = false;
+        }
+    }
+
+
+
+
+
+
+
+
+
+    // переход по блокам  меню
+    //private async void OnStubTabClicked(object sender, EventArgs e)
+    //{
+        
+    //    if (Page_OnStubTabClicked) return;
+
+    //    try
+    //    {
+    //        Page_OnStubTabClicked = true;
+
+    //        if (sender is Button b)
+    //        {
+
+    //            string tabName = b.Text;
+
+    //            if (tabName == "БКН")
+    //            {
+
+
+    //                var sw = System.Diagnostics.Stopwatch.StartNew();
+    //                //проверка была ли уже создана страница БКН, если нет создаем, а если не налл то оставляем как есть
+    //                bKNPage ??= new BKNPage(_bluetoothService, this);
+    //                System.Diagnostics.Debug.WriteLine($"Create BKNPage: {sw.ElapsedMilliseconds} ms");
+    //                // проверка не открыта ли она сейчас. Метод LastOrDefault() берет последний элемент из стека страниц и сравнивает с текущей страницей
+    //                if (Navigation.NavigationStack.LastOrDefault() != bKNPage)
+    //                {
+    //                    await Navigation.PushAsync(bKNPage);
+    //                    System.Diagnostics.Debug.WriteLine($"After PushAsync: {sw.ElapsedMilliseconds} ms");
+    //                }
+
+
+    //            }
+
+    //            else if (tabName == "BVK")
+    //            {
+    //                // Логіка для BVK
+                  
+
+
+    //            }
+    //            else if (tabName == "БВК-8")
+    //            {
+    //                // Проверка была ли уже создана страница БВК-8, если нет создаем, а если не налл то оставляем как есть
+    //                bVK8Page ??= new BVK8Page(_bluetoothService, this);
+    //                // Если страница БВК-8 уже открыта, то не создаем новую, а оставляем текущую
+    //                if (Navigation.NavigationStack.LastOrDefault() != bVK8Page) { await Navigation.PushAsync(bVK8Page); }
+
+
+    //            }
+    //            else if (tabName == "Реле")
+    //            {
+    //                // Логіка для Реле
+    //            }
+    //            else if (tabName == "Віртуальні ключі")
+    //            {
+    //                // Логіка для Віртуальних ключів
+    //            }
+    //            else if (tabName == "CIE")
+    //            {
+    //                // Логіка для CIE
+    //            }
+    //            else if (tabName == "Configuration of loops from a file")
+    //            {
+    //                // Логіка для завантаження конфігурації з файлу
+    //            }
+    //            else
+    //            {
+    //                // Універсальна заглушка для інших
+    //                await DisplayAlert("Вкладка", $"Розділ '{tabName}' у розробці", "OK");
+    //            }
+
+               
+
+    //        }
+
+
+
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        await DisplayAlert("Помилка", $"Не вдалося перейти на вкладку: {ex.Message}", "OK");
+           
+    //    }
+    //    finally { Page_OnStubTabClicked = false; }  
+
+
+    //}
+
+    //
+    private async void OnStubTabClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button b) return;
+
+        switch (b.Text)
+        {
+            case "БКН":
+                await NavigateToBknAsync();
+                break;
+
+            case "БВК-8":
+                await NavigateToBvk8Async();
+                break;
+
+            case "БВШ":
+                if (Navigation.NavigationStack.Count > 1)
+                    await Navigation.PopAsync();
+                break;
+
+            default:
+                await DisplayAlert("Вкладка", $"Розділ '{b.Text}' у розробці", "OK");
+                break;
+        }
+    }
+
+
+
+
+
+
+
 
     // Терминал
     private async void OnTerminalToggled(object sender, ToggledEventArgs e)
