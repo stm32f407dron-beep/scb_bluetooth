@@ -67,6 +67,14 @@ namespace skb_home.Platforms.Android
 
         //Тип ШС
         public string[] TypeValue2 { get; } = { "Н/Д", "ЛОГ. 1", "ОХОР.", "ПОЖ. 1", "ПОЖ. 2", "ЛОГ. 2" };
+
+
+
+        // Тип ШС для БВК-8
+        public string[] TypeValue3 { get; } = { "ВИМКНЕНО", "Н/Д", "Н/Д", "Н/Д", "ВКЛЮЧЕНО", "Н/Д" };
+
+
+
         public AndroidBluetooth()
         {
             _adapter = BluetoothAdapter.DefaultAdapter;// Получаем BluetoothAdapter по умолчанию. Это точка входа для всех операций Bluetooth.
@@ -1578,6 +1586,12 @@ namespace skb_home.Platforms.Android
         public event Action<VartaFrameBKN> DataReceivedFrameBKN;
 
         public event Action<VartaFrameBKN> DataReceivedIdentifierBKN;
+
+        //событие для БВК-8
+        public event Action<VartaFrameBVK8> DataReceivedFrameBVK8;
+
+
+
         public async Task ReceiverData_Varta832()
         {
             // Если прием уже запущен — второй раз не стартуем 
@@ -1751,6 +1765,7 @@ namespace skb_home.Platforms.Android
                         string numericValue = string.Empty;// числовое представление данных (если это числа).
                         string hexValues = string.Empty; // список байтов в HEX‑формате.
                         string decodedValues = string.Empty; //расшифровка по таблице TypeValue
+
                         // обработка конкретных индексов и субиндексов, для протоколе Varta 832
                         try
                         {
@@ -2060,8 +2075,44 @@ namespace skb_home.Platforms.Android
 
                             }
 
+                            // БВК-8
+                            else if (indexString == "0000301E") 
+                            {
+                            
+                              var frame  = new VartaFrameBVK8
+                              {
+                                  Index = indexString,
+                                  SubIndex = subindex.ToString("D2"),
+                                  Address = address.ToString("X2"),
+                                  IsValid =  payload[0] != 0x00 ? true : false,
+                                  Reserve = payload[1].ToString("X2")
+                              };
+                                int count = Math.Min(12, payload.Length - 1); // страхуем, так как обрабатывается не больше 12 параметров 
+                                string decoded = string.Empty;
+                               
+                                for (int i = 2; i <= count; i++) // перебор массив полезной нагрузки
+                                {
+                                    byte b = payload[i];
+                                    // Первые 8 байт — Тип ШС (из TypeValue2), следующие 8 байт — Стан ШС (из TypeValue)
+                                    if (i <= 9)
+                                    {
+                                        decoded = b < TypeValue3.Length ? TypeValue3[b] : $"Н/Д({b})";
+                                       
+                                    }
+                                    if (i == 10) { break; } // считываем только 8 значений
+                                    // Сохраняем не только текст Value, но и HEX-код байта в Code, обьекты типа VartaValue в коллекцию - Values
+                                    frame.Values.Add(new VartaValueBVK8
+                                    {
+                                      
+                                        Value = decoded,
+                                        Code = b.ToString("X2"),// <--- 03, 07, 0C и т.д. для колонок таблицы
+                                        Address = address.ToString("X2")
+                                    });
+                                }
+                                DataReceivedFrameBVK8?.Invoke(frame);
 
 
+                            }
 
 
 

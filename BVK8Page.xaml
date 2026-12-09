@@ -68,9 +68,9 @@
             <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                 <HorizontalStackLayout Spacing="2">
                     <Button Text="БВШ" FontAttributes="Bold" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#000000" BorderColor="#7F9DB9" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0"  Clicked="OnStubTabClicked"/>
-                    <Button Text="БКН" FontSize="11" BackgroundColor="#FFFFFF" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
+                    <Button Text="БКН" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
                     <Button Text="BVK" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
-                    <Button Text="БВК-8" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" />
+                    <Button Text="БВК-8" FontSize="11" BackgroundColor="#FFFFFF" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" />
                     <Button Text="Реле" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
                     <Button Text="Віртуальні ключі" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
                     <Button Text="CIE" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
@@ -84,7 +84,7 @@
                     <VerticalStackLayout WidthRequest="680">
 
                         <!-- Шапка таблицы -->
-                        <Grid ColumnDefinitions="32,46,46,180,110,44,110,44" BackgroundColor="#DDE7F5" HeightRequest="26">
+                        <Grid ColumnDefinitions="32,46,86,220,110,44" BackgroundColor="#DDE7F5" HeightRequest="26">
                             <Label Grid.Column="0" Text="№" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
                             <Label Grid.Column="1" Text="Адреса" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
                             <Label Grid.Column="2" Text="Ключ" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
@@ -101,12 +101,12 @@
                      BindableLayout.ItemsSource="{Binding CurrentBlockLoops}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid ColumnDefinitions="32,46,46,180,110,44,110,44"
+                                    <Grid ColumnDefinitions="32,46,86,220,110,44"
                           HeightRequest="24"
                           BackgroundColor="{Binding RowBackgroundColor}">
                                         <Label Grid.Column="0" Text="{Binding Number}" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
                                         <Label Grid.Column="1" Text="{Binding Address}" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
-                                        <Label Grid.Column="2" Text="{Binding LoopNumber}" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
+                                        <Label Grid.Column="2" Text="{Binding LoopKey}" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
                                         <Label Grid.Column="3" Text="{Binding Identifier}" FontAttributes="Bold" LineBreakMode="TailTruncation" VerticalTextAlignment="Center" Margin="4,0" FontSize="11" TextColor="Black"/>
                                         <Label Grid.Column="4" Text="{Binding StatusText}" FontAttributes="Bold" VerticalTextAlignment="Center" Margin="4,0" FontSize="11" TextColor="Black"/>
                                         <Label Grid.Column="5" Text="{Binding StatusCode}" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
@@ -123,7 +123,89 @@
                 </ScrollView>
             </Border>
 
+
+            <!-- 4. ПЕРЕКЛЮЧАТЕЛЬ БЛОКОВ -->
+            <Grid ColumnDefinitions="Auto, *, *"
+               ColumnSpacing="8"
+               VerticalOptions="Center">
+
+                <Label Grid.Column="0"
+                    Text="Вибір блоку БВК-8:"
+                    FontAttributes="Bold"
+                    FontSize="13"
+                    TextColor="#2C2305"
+                    VerticalOptions="Center" />
+
+                <!-- Поле вводу номера виносного блоку (1-15) -->
+                <Entry Grid.Column="1"
+                    x:Name="EntryRemoteBlockNumber"
+                    Text="1"
+                    Keyboard="Numeric"
+                    Placeholder="№ (1-15)"
+                    WidthRequest="80"
+                    HeightRequest="36"
+                    VerticalOptions="Center"
+                    VerticalTextAlignment="Center"
+                    HorizontalTextAlignment="Center"
+                    TextChanged="OnRemoteEntryChanged" />
+
+                <Button Grid.Column="2"
+                     x:Name="BtnReadCurrent"
+                     Text="Зчитати БВК-8(1)"                  
+                     BackgroundColor="#2C2305"
+                     TextColor="White"
+                     FontAttributes="Bold"
+                     FontSize="12"
+                     HeightRequest="34"
+                     CornerRadius="4"
+                     HorizontalOptions="Fill"
+                     VerticalOptions="Center"                    
+                     Clicked="OnReadCurrentBvk8Clicked" />
+            </Grid>
+
+
           
+            <!-- ОГЛЯД БЛОКУ БВК-8 -->
+            <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="8" VerticalOptions="Center" Margin="0,2,0,0">
+                <Label Grid.Column="0"
+                    x:Name="ReviewBlockLabel"
+                    Text="Огляд блоку БВК-8 "
+                    TextColor="#2C2305"
+                    FontAttributes="Bold"
+                    FontSize="13"
+                    VerticalOptions="Center" />
+
+                <Button Grid.Column="1"
+                     Text="-"
+                     FontAttributes="Bold"
+                     FontSize="20"
+                     HeightRequest="34"
+                     Padding="0"
+                     HorizontalOptions="Fill"
+                     BackgroundColor="#2C2305"
+                     TextColor="White"
+                     BorderColor="#1B1BCD"
+                     BorderWidth="1"
+                     CornerRadius="3"
+                     Clicked="OnPrevBvk8Clicked" />
+
+                <Button Grid.Column="2"
+                     Text="+"
+                     FontAttributes="Bold"
+                     FontSize="20"
+                     HeightRequest="34"
+                     Padding="0"
+                     HorizontalOptions="Fill"
+                     BackgroundColor="#2C2305"
+                     TextColor="White"
+                     BorderColor="#D61212"
+                     BorderWidth="1"
+                     CornerRadius="3"
+                     Clicked="OnNextBvk8Clicked" />
+            </Grid>
+
+
+
 
             <!-- 5. ТЕРМИНАЛ -->
             <Grid ColumnDefinitions="*,Auto" HeightRequest="36" Margin="0,2,0,0">

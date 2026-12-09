@@ -389,23 +389,55 @@ public partial class BKNPage : ContentPage
 
     private async void OnStubTabClicked(object sender, EventArgs e)
     {
-        if (sender is not Button b) return;
 
-        switch (b.Text)
+
+        if (Page_OnStubTabClicked) return;
+        Page_OnStubTabClicked = true;
+
+        try
         {
-            case "БВШ":
-                if (Navigation.NavigationStack.Count > 1)
-                    await Navigation.PopAsync();
-                break;
 
-            case "БКН":
-                await _parentPage.NavigateToBknAsync();
-                break;
+            if (sender is not Button b) return;
+            Color? oldColor = b.BackgroundColor;
 
-            case "БВК-8":
-                await _parentPage.NavigateToBvk8Async();
-                break;
+            switch (b.Text)
+            {
+                case "БВШ":
+                    if (Navigation.NavigationStack.Count > 1)
+                    {
+                        b.BackgroundColor = Color.FromArgb("#777777");
+                        await Task.Delay(200); // Короткая задержка для визуального эффекта
+                        b.BackgroundColor = oldColor;
+                        await Navigation.PopAsync();
+                    } 
+                    break;
+
+                case "БКН":
+                    await _parentPage.NavigateToBknAsync();
+                    break;
+
+                case "БВК-8":
+                    b.BackgroundColor = Color.FromArgb("#777777");
+                    await Task.Delay(200); // Короткая задержка для визуального эффекта
+                    b.BackgroundColor = oldColor;
+                    await _parentPage.NavigateToBvk8Async();
+                    break;
+            }
+
+
+
         }
+        catch (Exception)
+        {
+
+           
+        }
+        finally
+        {
+            Page_OnStubTabClicked = false;
+        }
+
+       
     }
 
 

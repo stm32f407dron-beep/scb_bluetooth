@@ -62,9 +62,14 @@ namespace skb_home
         event Action<VartaFrame> DataReceivedFrame; //событие для базовых блоков БША
 
         // ⚡ Новое свойство для таблицы кодов
+        // для Стан ШС
         string[] TypeValue { get; }
 
+        // для Тип ШС
         string[] TypeValue2 { get; }
+
+        // для БВК-8
+        string[] TypeValue3 { get; }
 
         // событие для индетификатора
         event Action<VartaFrame> DataReceivedIdentifier;
@@ -75,6 +80,10 @@ namespace skb_home
         // для БКН
         event Action<VartaFrameBKN> DataReceivedFrameBKN;
         event Action<VartaFrameBKN> DataReceivedIdentifierBKN;
+
+
+        // для БВК-8
+        event Action<VartaFrameBVK8> DataReceivedFrameBVK8;
 
     }
 }

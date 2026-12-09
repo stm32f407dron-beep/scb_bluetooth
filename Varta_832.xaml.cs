@@ -744,27 +744,58 @@ public partial class Varta_832 : ContentPage
     //
     private async void OnStubTabClicked(object sender, EventArgs e)
     {
-        if (sender is not Button b) return;
 
-        switch (b.Text)
+        if (Page_OnStubTabClicked) return; // Блокируем повторное нажатие, если уже выполняется навигация
+        
+        Page_OnStubTabClicked = true;
+
+        try
         {
-            case "БКН":
-                await NavigateToBknAsync();
-                break;
 
-            case "БВК-8":
-                await NavigateToBvk8Async();
-                break;
+            if (sender is not Button b) return;
 
-            case "БВШ":
-                if (Navigation.NavigationStack.Count > 1)
-                    await Navigation.PopAsync();
-                break;
+            Color? oldColor = b.BackgroundColor;
 
-            default:
-                await DisplayAlert("Вкладка", $"Розділ '{b.Text}' у розробці", "OK");
-                break;
+            switch (b.Text)
+            {
+                case "БКН":
+                    b.BackgroundColor = Color.FromArgb("#777777");
+                    await Task.Delay(200); // Короткая задержка для визуального эффекта
+                    b.BackgroundColor = oldColor;
+                    await NavigateToBknAsync();
+                    break;
+
+                case "БВК-8":
+                    b.BackgroundColor = Color.FromArgb("#777777");
+                    await Task.Delay(200); // Короткая задержка для визуального эффекта
+                    b.BackgroundColor = oldColor;
+                    await NavigateToBvk8Async();
+                    break;
+
+                case "БВШ":
+                    if (Navigation.NavigationStack.Count > 1)
+                        await Navigation.PopAsync();
+                    break;
+
+                default:
+                    await DisplayAlert("Вкладка", $"Розділ '{b.Text}' у розробці", "OK");
+                    break;
+            }
+
+
+
         }
+        catch (Exception)
+        {
+
+           
+        }
+        finally
+        {
+            Page_OnStubTabClicked = false; // Разблокируем после завершения навигации
+        }
+
+       
     }
 
 
