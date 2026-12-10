@@ -749,12 +749,15 @@ public partial class Varta_832 : ContentPage
         
         Page_OnStubTabClicked = true;
 
+        if (sender is not Button b) return;
+
+        Color? oldColor = b.BackgroundColor;
+
+
         try
         {
 
-            if (sender is not Button b) return;
-
-            Color? oldColor = b.BackgroundColor;
+          
 
             switch (b.Text)
             {

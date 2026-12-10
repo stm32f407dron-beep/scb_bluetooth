@@ -394,11 +394,14 @@ public partial class BKNPage : ContentPage
         if (Page_OnStubTabClicked) return;
         Page_OnStubTabClicked = true;
 
+
+        if (sender is not Button b) return;
+        Color? oldColor = b.BackgroundColor;
+
+
         try
         {
 
-            if (sender is not Button b) return;
-            Color? oldColor = b.BackgroundColor;
 
             switch (b.Text)
             {
@@ -413,7 +416,7 @@ public partial class BKNPage : ContentPage
                     break;
 
                 case "БКН":
-                    await _parentPage.NavigateToBknAsync();
+                  //  await _parentPage.NavigateToBknAsync();
                     break;
 
                 case "БВК-8":

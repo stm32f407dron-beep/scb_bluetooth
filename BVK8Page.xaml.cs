@@ -38,7 +38,8 @@ public partial class BVK8Page : ContentPage
     // флаг для считывания данных
     private bool _isProcessing = false;
 
-
+    //переменная для перехода по блочному меню 
+    private bool Page_OnStubTabClicked = false;
 
     public BVK8Page(IBluetooth_service bluetoothService, Varta_832 parentPage)
     {
@@ -515,26 +516,65 @@ public partial class BVK8Page : ContentPage
 
     private async void OnStubTabClicked(object sender, EventArgs e)
     {
+
+        if(Page_OnStubTabClicked) { return; }
+
+        Page_OnStubTabClicked = true;
+
         if (sender is not Button b) return;
+        Color? oldColor = b.BackgroundColor;
 
-        switch (b.Text)
+        try
         {
-            case "БВШ":
-                if (Navigation.NavigationStack.Count > 1)
-                    await Navigation.PopAsync();
-                break;
 
-            case "БКН":
-                await _parentPage.NavigateToBknAsync();
-                break;
+           
 
-            case "БВК-8":
-                await _parentPage.NavigateToBvk8Async();
-                break;
+            switch (b.Text)
+            {
+                case "БВШ":
+                    if (Navigation.NavigationStack.Count > 1)
+                    {
+                        b.BackgroundColor = Color.FromArgb("#777777");
+                        await Task.Delay(200); // Короткая задержка для визуального эффекта
+                        b.BackgroundColor = oldColor;
+                        await Navigation.PopAsync();
+
+                    } 
+                    break;
+
+                case "БКН":
+
+                    b.BackgroundColor = Color.FromArgb("#777777");
+                    await Task.Delay(200); // Короткая задержка для визуального эффекта
+                    b.BackgroundColor = oldColor;
+                    await _parentPage.NavigateToBknAsync();
+                    break;
+
+                case "БВК-8":
+                  //  await _parentPage.NavigateToBvk8Async();
+                    break;
+
+
+
+            }
+
+
 
 
 
         }
+        catch (Exception ex)
+        {
+
+          //  throw;
+        }
+        finally
+        {
+            Page_OnStubTabClicked = false;
+        }
+
+
+        
     }
 
 
