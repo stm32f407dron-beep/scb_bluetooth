@@ -88,7 +88,7 @@ public partial class BVK8Page : ContentPage
         _bluetoothService.DataReceivedVarta832 -= AddTerminalText; // Отписка от события получения данных от устройства Varta 832 через Bluetooth.
         _bluetoothService.DataReceivedFrameBVK8 += OnDataReceivedFrameBVK8; // Подписка на событие получения данных от устройства Varta 832 через Bluetooth.
         _bluetoothService.DataReceivedVarta832 += AddTerminalText; // Подписка на событие получения данных от устройства Varta 832 через Bluetooth.
-
+        Title = "ВАРТА832 модуль БVK8";
     }
 
 
@@ -518,10 +518,11 @@ public partial class BVK8Page : ContentPage
     {
 
         if(Page_OnStubTabClicked) { return; }
+        if (sender is not Button b) return;
 
         Page_OnStubTabClicked = true;
 
-        if (sender is not Button b) return;
+       
         Color? oldColor = b.BackgroundColor;
 
         try
@@ -537,7 +538,8 @@ public partial class BVK8Page : ContentPage
                         b.BackgroundColor = Color.FromArgb("#777777");
                         await Task.Delay(200); // Короткая задержка для визуального эффекта
                         b.BackgroundColor = oldColor;
-                        await Navigation.PopAsync();
+                      //  await Navigation.PopToRootAsync();
+                        await _parentPage.ReturnToVartaAsync();
 
                     } 
                     break;
@@ -570,6 +572,7 @@ public partial class BVK8Page : ContentPage
         }
         finally
         {
+            b.BackgroundColor = oldColor;
             Page_OnStubTabClicked = false;
         }
 
@@ -593,7 +596,7 @@ public partial class BVK8Page : ContentPage
                 {
                     Number = number.ToString(),
                     Address = $"null",
-                    LoopKey = $"Ключ-{loop}",
+                    LoopKey = $"{loop}",
                     Identifier = $"Идентифікатор-{number}",
                     StatusText = "null",
                     StatusCode = "null"
@@ -687,22 +690,47 @@ public class LoopRowModel_BVK8 : INotifyPropertyChanged
     }
 
 
+    //private void UpdateRowColor()
+    //{
+
+    //    if (string.IsNullOrEmpty(StatusText))
+    //    {
+    //        RowBackgroundColor = Color.FromArgb("#C8E6C9");
+    //        return;
+
+    //    }
+
+    //    if (StatusText.Contains("ВИМКНЕНО", StringComparison.OrdinalIgnoreCase))
+    //    {
+    //        RowBackgroundColor = Color.FromArgb("#FFD54F");
+    //    }
+    //    else { RowBackgroundColor = Color.FromArgb("#82E0AA"); }
+    //}
+
+
     private void UpdateRowColor()
     {
-
         if (string.IsNullOrEmpty(StatusText))
         {
             RowBackgroundColor = Color.FromArgb("#C8E6C9");
             return;
-
         }
 
-        if (StatusText.Contains("ВИМКНЕНО", StringComparison.OrdinalIgnoreCase))
+        // Срабатывает и на "Вимкнено", и на "Імп. Вимкнено" (и "ВИМКНЕНО")
+        if (StatusText.Contains("вимкнено", StringComparison.OrdinalIgnoreCase))
         {
-            RowBackgroundColor = Color.FromArgb("#FFD54F");
+            RowBackgroundColor = Color.FromArgb("#FFD54F"); // жёлтый
         }
-        else { RowBackgroundColor = Color.FromArgb("#82E0AA"); }
+        else
+        {
+            RowBackgroundColor = Color.FromArgb("#82E0AA");
+        }
     }
+
+
+
+
+
 
 
 

@@ -118,13 +118,14 @@ public partial class BKNPage : ContentPage
     {
         base.OnAppearing();// базовая функция NET MAUI» - base обращается к родительскому классу (ContentPage).
         //отписка и подписка на странице
+
         _bluetoothService.DataReceivedFrameBKN -= OnDataReceivedFrameBKN;
         _bluetoothService.DataReceivedVarta832 -= AddTerminalText;
         _bluetoothService.DataReceivedIdentifierBKN -= IdentifierFrameBKN;
         _bluetoothService.DataReceivedFrameBKN += OnDataReceivedFrameBKN;
         _bluetoothService.DataReceivedVarta832 += AddTerminalText;
         _bluetoothService.DataReceivedIdentifierBKN += IdentifierFrameBKN;
-
+        Title = "ВАРТА832 модуль БКН";
 
     }
 
@@ -392,10 +393,12 @@ public partial class BKNPage : ContentPage
 
 
         if (Page_OnStubTabClicked) return;
+        if (sender is not Button b) return;
+
         Page_OnStubTabClicked = true;
 
 
-        if (sender is not Button b) return;
+       
         Color? oldColor = b.BackgroundColor;
 
 
@@ -411,7 +414,8 @@ public partial class BKNPage : ContentPage
                         b.BackgroundColor = Color.FromArgb("#777777");
                         await Task.Delay(200); // Короткая задержка для визуального эффекта
                         b.BackgroundColor = oldColor;
-                        await Navigation.PopAsync();
+                      //  await Navigation.PopToRootAsync();
+                        await _parentPage.ReturnToVartaAsync();
                     } 
                     break;
 
@@ -437,6 +441,7 @@ public partial class BKNPage : ContentPage
         }
         finally
         {
+            b.BackgroundColor = oldColor;
             Page_OnStubTabClicked = false;
         }
 

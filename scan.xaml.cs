@@ -261,7 +261,7 @@ public partial class scan : ContentPage
             return;
         }
 
-        await DisplayAlert("Устройство выбрано", $"{device.Name}\n{device.Address}", "OK");
+       // await DisplayAlert("Устройство выбрано", $"{device.Name}\n{device.Address}", "OK");
 
         // Начинаем вращать карусель
         var rotationTask = StartCarouselRotationDuringConnection();

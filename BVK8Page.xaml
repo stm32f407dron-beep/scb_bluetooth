@@ -69,11 +69,9 @@
                 <HorizontalStackLayout Spacing="2">
                     <Button Text="БВШ" FontAttributes="Bold" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#000000" BorderColor="#7F9DB9" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0"  Clicked="OnStubTabClicked"/>
                     <Button Text="БКН" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
-                    <Button Text="BVK" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
                     <Button Text="БВК-8" FontSize="11" BackgroundColor="#FFFFFF" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" />
                     <Button Text="Реле" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
                     <Button Text="Віртуальні ключі" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
-                    <Button Text="CIE" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
                     <Button Text="Configuration of loops from a file" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
                 </HorizontalStackLayout>
             </ScrollView>
@@ -84,7 +82,7 @@
                     <VerticalStackLayout WidthRequest="680">
 
                         <!-- Шапка таблицы -->
-                        <Grid ColumnDefinitions="32,46,86,220,110,44" BackgroundColor="#DDE7F5" HeightRequest="26">
+                        <Grid ColumnDefinitions="32,46,86,200,220,44" BackgroundColor="#DDE7F5" HeightRequest="26">
                             <Label Grid.Column="0" Text="№" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
                             <Label Grid.Column="1" Text="Адреса" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
                             <Label Grid.Column="2" Text="Ключ" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>
@@ -101,7 +99,7 @@
                      BindableLayout.ItemsSource="{Binding CurrentBlockLoops}">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid ColumnDefinitions="32,46,86,220,110,44"
+                                    <Grid ColumnDefinitions="32,46,86,200,220,44"
                           HeightRequest="24"
                           BackgroundColor="{Binding RowBackgroundColor}">
                                         <Label Grid.Column="0" Text="{Binding Number}" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" FontSize="11" TextColor="Black"/>

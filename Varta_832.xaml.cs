@@ -46,10 +46,10 @@ public partial class Varta_832 : ContentPage
     //пока не используем
     private bool Bvsh_modul = false;
 
-    // для предотвращения повторного создания страницы для БКН при повторном нажатии на вкладку
+    // для предотвращения повторного создания страницы для БКН при повторном нажатии на вкладку - экземпляр страницы БКН
     private BKNPage? bKNPage;
 
-    // для предотвращения повторного создания страницы для BVK при повторном нажатии на вкладку
+    // для предотвращения повторного создания страницы для BVK при повторном нажатии на вкладку - экземпляр страницы BVK8
     private BVK8Page? bVK8Page;
 
     private bool Page_OnStubTabClicked = false;
@@ -591,20 +591,100 @@ public partial class Varta_832 : ContentPage
     //    }
     //}
 
+    // задача для открытия страницы по кнопке меню с проверкой наличия страницы в стеке навигации
+    //private async Task OpenTabPageAsync(Page? targetPage)
+    //{
+    //    // Проверяем, что страница не null
+    //    if (targetPage == null) return;
+
+    //    // Если страница уже есть где-то в стеке навигации — не делаем PushAsync поверх
+    //    if (Navigation.NavigationStack.Contains(targetPage))
+    //        return;
+    //    // Если страница не в стеке — пушим её
+    //    await Navigation.PushAsync(targetPage);
+    //}
+
+    //
+
+    public async Task ReturnToVartaAsync()
+    {
+        var stack = Navigation.NavigationStack;
+        int targetIndex = -1;
+
+        for (int i = 0; i < stack.Count; i++)
+        {
+            if (ReferenceEquals(stack[i], this))
+            {
+                targetIndex = i;
+                break;
+            }
+        }
+
+        if (targetIndex == -1 || targetIndex == stack.Count - 1)
+            return;
+
+        // Удаляем страницы выше Varta_832, даже если до этого был «пин-понг» между БКН и БВК-8
+        for (int i = stack.Count - 1; i > targetIndex; i--)
+        {
+            Navigation.RemovePage(stack[i]);
+        }
+
+        await Task.CompletedTask;
+    }
+
+
+
+
+
+
+
+
 
     private async Task OpenTabPageAsync(Page? targetPage)
     {
         if (targetPage == null) return;
 
-        // Если страница уже есть где-то в стеке навигации — не делаем PushAsync поверх
-        if (Navigation.NavigationStack.Contains(targetPage))
+        var stack = Navigation.NavigationStack;
+        int existingIndex = -1;
+
+        for (int i = 0; i < stack.Count; i++)
+        {
+            if (ReferenceEquals(stack[i], targetPage))
+            {
+                existingIndex = i;
+                break;
+            }
+        }
+
+        // 1. Страницы нет в стеке — просто пушим её наверх
+        if (existingIndex == -1)
+        {
+            await Navigation.PushAsync(targetPage);
+            return;
+        }
+
+        // 2. Страница уже самая верхняя — ничего делать не нужно
+        if (existingIndex == stack.Count - 1)
             return;
 
-        await Navigation.PushAsync(targetPage);
+        // 3. Страница есть ниже в стеке — убираем страницы поверх неё, чтобы вернуться к ней
+        for (int i = stack.Count - 1; i > existingIndex; i--)
+        {
+            var pageAbove = stack[i];
+            if (!ReferenceEquals(pageAbove, targetPage))
+            {
+                Navigation.RemovePage(pageAbove);
+            }
+        }
     }
 
 
 
+
+
+
+
+    //
 
     // Навигация к странице БКН
     public async Task NavigateToBknAsync()
@@ -613,6 +693,7 @@ public partial class Varta_832 : ContentPage
         _isNavigatingTab = true;
         try
         {
+            // проверяем, создана ли страница БКН, если нет — создаем, если уже есть — используем существующую
             bKNPage ??= new BKNPage(_bluetoothService, this);
             await OpenTabPageAsync(bKNPage);
         }
@@ -746,10 +827,12 @@ public partial class Varta_832 : ContentPage
     {
 
         if (Page_OnStubTabClicked) return; // Блокируем повторное нажатие, если уже выполняется навигация
-        
-        Page_OnStubTabClicked = true;
 
         if (sender is not Button b) return;
+
+        Page_OnStubTabClicked = true;
+
+       
 
         Color? oldColor = b.BackgroundColor;
 
@@ -795,6 +878,7 @@ public partial class Varta_832 : ContentPage
         }
         finally
         {
+            b.BackgroundColor = oldColor;
             Page_OnStubTabClicked = false; // Разблокируем после завершения навигации
         }
 
