@@ -100,7 +100,7 @@ public partial class BVK8Page : ContentPage
         _bluetoothService.DataReceivedFrameBVK8 -= OnDataReceivedFrameBVK8; // Отписка от события получения данных от устройства Varta 832 через Bluetooth.
         _bluetoothService.DataReceivedVarta832 -= AddTerminalText; // Отписка от события получения данных от устройства Varta 832 через Bluetooth.
         _cancellationTokenSource?.Cancel(); // Отмена текущей задачи, если она существует, при скрытии страницы.
-        _cancellationTokenSource?.Dispose(); // Освобождение ресурсов CancellationTokenSource при скрытии страницы.
+     //   _cancellationTokenSource?.Dispose(); // Освобождение ресурсов CancellationTokenSource при скрытии страницы.
     }
 
 

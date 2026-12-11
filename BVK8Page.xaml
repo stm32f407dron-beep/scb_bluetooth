@@ -66,10 +66,10 @@
 
             <!-- 2. ВКЛАДКИ СТРАНИЦ -->
             <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
-                <HorizontalStackLayout Spacing="2">
+                <HorizontalStackLayout Spacing="8">
                     <Button Text="БВШ" FontAttributes="Bold" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#000000" BorderColor="#7F9DB9" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0"  Clicked="OnStubTabClicked"/>
                     <Button Text="БКН" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
-                    <Button Text="БВК-8" FontSize="11" BackgroundColor="#FFFFFF" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" />
+                    <Button Text="БВК-8" FontSize="11" BackgroundColor="#FFFFFF" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="2" CornerRadius="2" HeightRequest="26" Padding="8,0" />
                     <Button Text="Реле" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
                     <Button Text="Віртуальні ключі" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>
                     <Button Text="Configuration of loops from a file" FontSize="11" BackgroundColor="#E0DFD8" TextColor="#444" BorderColor="#A0A0A0" BorderWidth="1" CornerRadius="2" HeightRequest="26" Padding="8,0" Clicked="OnStubTabClicked"/>

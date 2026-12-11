@@ -95,67 +95,160 @@ public partial class Varta_832 : ContentPage
 
         // Прием кадра от Bluetooth
         // Подписка на обработчик по БВШ и БВШВ
-        _bluetoothService.DataReceivedFrame += delegate (VartaFrame frame)
-        {
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                UpdateDataFromFrame(frame);
-            });
-        };
-        // Запускаем прием
-        _bluetoothService.ReceiverData_Varta832();
-        // подписка на вывод строки данных в терминал
-        _bluetoothService.DataReceivedVarta832 += AddTerminalText;
+        //_bluetoothService.DataReceivedFrame += delegate (VartaFrame frame)
+        //{
+        //    MainThread.BeginInvokeOnMainThread(() =>
+        //    {
+        //        UpdateDataFromFrame(frame);
+        //    });
+        //};
+        //// Запускаем прием
+        //_bluetoothService.ReceiverData_Varta832();
+        //// подписка на вывод строки данных в терминал
+        //_bluetoothService.DataReceivedVarta832 += AddTerminalText;
 
 
 
         // обработчик индетификатора
-        _bluetoothService.DataReceivedIdentifier += delegate (VartaFrame identif)
-        {
-            MainThread.BeginInvokeOnMainThread(delegate {
+        //_bluetoothService.DataReceivedIdentifier += delegate (VartaFrame identif)
+        //{
+        //    MainThread.BeginInvokeOnMainThread(delegate {
 
-                // Пробуем перевести субиндекс от прибора в число (например, 1..8)
-                if (int.TryParse(identif.SubIndex, out int subIndex))
-                {
-                    int arrayIndex = 0;
+        //        // Пробуем перевести субиндекс от прибора в число (например, 1..8)
+        //        if (int.TryParse(identif.SubIndex, out int subIndex))
+        //        {
+        //            int arrayIndex = 0;
 
-                    if (_isRemoteBshvMode)
-                    {
-                        // Для выносных блоков: 
-                        // Базовое смещение для блока (первый блок _selectedBlock = 1 дает 0, второй 8 и т.д.)
-                        // И плюс 32 (так как первые 32 ячейки заняты базовыми шлейфами)
-                        int blockOffset = (_selectedBlock - 1) * 8;
-                        int baseAbsoluteIndex = 32 + blockOffset;
+        //            if (_isRemoteBshvMode)
+        //            {
+        //                // Для выносных блоков: 
+        //                // Базовое смещение для блока (первый блок _selectedBlock = 1 дает 0, второй 8 и т.д.)
+        //                // И плюс 32 (так как первые 32 ячейки заняты базовыми шлейфами)
+        //                int blockOffset = (_selectedBlock - 1) * 8;
+        //                int baseAbsoluteIndex = 32 + blockOffset;
 
-                        // Субиндекс от прибора идет с 1, поэтому переводим в локальный индекс (subIndex - 1)
-                        arrayIndex = baseAbsoluteIndex + (subIndex - 1);
-                    }
-                    else
-                    {
-                        // Для базовых блоков шлейфы идут с 1 по 32
-                        arrayIndex = subIndex - 1;
-                    }
+        //                // Субиндекс от прибора идет с 1, поэтому переводим в локальный индекс (subIndex - 1)
+        //                arrayIndex = baseAbsoluteIndex + (subIndex - 1);
+        //            }
+        //            else
+        //            {
+        //                // Для базовых блоков шлейфы идут с 1 по 32
+        //                arrayIndex = subIndex - 1;
+        //            }
 
-                    if (arrayIndex >= 0 && arrayIndex < _allLoops.Count)
-                    {
-                        var row = _allLoops[arrayIndex];
+        //            if (arrayIndex >= 0 && arrayIndex < _allLoops.Count)
+        //            {
+        //                var row = _allLoops[arrayIndex];
 
-                        if (!string.IsNullOrEmpty(identif.Identifier))
-                        {
-                            row.Identifier = identif.Identifier;
-                        }
+        //                if (!string.IsNullOrEmpty(identif.Identifier))
+        //                {
+        //                    row.Identifier = identif.Identifier;
+        //                }
 
-                    //   row.Identifier = identif.Identifier;
-                        variableidentif = true;
-                    }
-                }
-            });
-        };
+        //            //   row.Identifier = identif.Identifier;
+        //                variableidentif = true;
+        //            }
+        //        }
+        //    });
+        //};
 
 
 
         //
     }
+
+
+
+
+    private void OnDataReceivedFrame(VartaFrame frame)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            UpdateDataFromFrame(frame);
+        });
+    }
+
+    private void OnDataReceivedVarta832(string text)
+    {
+        AddTerminalText(text);
+    }
+
+    private void OnDataReceivedIdentifier(VartaFrame identif)
+    {
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (int.TryParse(identif.SubIndex, out int subIndex))
+            {
+                int arrayIndex = 0;
+
+                if (_isRemoteBshvMode)
+                {
+                    int blockOffset = (_selectedBlock - 1) * 8;
+                    int baseAbsoluteIndex = 32 + blockOffset;
+                    arrayIndex = baseAbsoluteIndex + (subIndex - 1);
+                }
+                else
+                {
+                    arrayIndex = subIndex - 1;
+                }
+
+                if (arrayIndex >= 0 && arrayIndex < _allLoops.Count)
+                {
+                    var row = _allLoops[arrayIndex];
+
+                    if (!string.IsNullOrEmpty(identif.Identifier))
+                    {
+                        row.Identifier = identif.Identifier;
+                    }
+
+                    variableidentif = true;
+                }
+            }
+        });
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+
+        _bluetoothService.DataReceivedFrame -= OnDataReceivedFrame;
+        _bluetoothService.DataReceivedVarta832 -= OnDataReceivedVarta832;
+        _bluetoothService.DataReceivedIdentifier -= OnDataReceivedIdentifier;
+
+        _bluetoothService.DataReceivedFrame += OnDataReceivedFrame;
+        _bluetoothService.DataReceivedVarta832 += OnDataReceivedVarta832;
+        _bluetoothService.DataReceivedIdentifier += OnDataReceivedIdentifier;
+
+        _bluetoothService.ReceiverData_Varta832();
+        Title = "ВАРТА832 модуль БВШ(В)";
+    }
+
+    protected override void OnDisappearing()
+    {
+        base.OnDisappearing();
+
+        _bluetoothService.DataReceivedFrame -= OnDataReceivedFrame;
+        _bluetoothService.DataReceivedVarta832 -= OnDataReceivedVarta832;
+        _bluetoothService.DataReceivedIdentifier -= OnDataReceivedIdentifier;
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
